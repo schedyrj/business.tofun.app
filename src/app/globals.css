@@ -1,0 +1,241 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Rəng tokenləri mobil tətbiqin `ColorsApp`-ı ilə birəbir eynidir
+ * (tofun_business/lib/core/theme/app_colors.dart). Rəng əlavə edəndə
+ * hər iki temaya dəyər yazılır.
+ */
+:root {
+  --c-background: #f4f6fb;
+  --c-surface: #ffffff;
+  --c-card: #ffffff;
+  --c-primary: #3a54d6;
+  --c-primary-hover: #2f47c2;
+  --c-primary-soft: #e6eafb;
+  --c-strong: #16232b;
+  --c-text: #0d0d12;
+  --c-muted: #525866;
+  --c-subtle: #868c98;
+  --c-faint: #a0a0a0;
+  --c-border: #e2e4e9;
+  --c-divider: #f1f5f9;
+  --c-tile: #f7f9fb;
+  --c-tile-strong: #f3f5f7;
+  --c-inverse: #16232b;
+  --c-on-inverse: #ffffff;
+  --c-red: #df1c41;
+  --c-red-soft: #fdedf0;
+  --c-green: #38c793;
+  --c-success-soft: #d9ffe3;
+  --c-on-success-soft: #0d6b26;
+  --c-verified-soft: #e2faf1;
+  --c-teal: #07ccc5;
+  --c-orange: #ff5f00;
+  --c-amber: #f79e1b;
+  --c-purple: #6d5be5;
+  --c-blue: #1772fa;
+  --c-trend-up: #27b984;
+  --c-trend-down: #ea4335;
+  --c-notice-soft: #fff3eb;
+  --c-info-soft: #eef3ff;
+  --c-on-info-soft: #2449a8;
+  --c-neutral-soft: #e4e5e7;
+  --c-unread: #c8102e;
+  --c-warning: #f5a623;
+  --c-otp: #eceff3;
+  --c-invite-blue: #4a63eb;
+  --c-invite-blue-deep: #2c45d0;
+  --c-invite-green: #58b47a;
+  --c-invite-green-deep: #3a9a5e;
+  --c-overlay: rgb(10 13 20 / 0.45);
+  --shadow-color: rgb(82 88 102 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(22 35 43 / 0.16), 0 2px 6px -2px rgb(22 35 43 / 0.08);
+  color-scheme: light;
+}
+
+.dark {
+  --c-background: #0f1115;
+  --c-surface: #0f1115;
+  --c-card: #1a1d24;
+  --c-primary: #6d8bff;
+  --c-primary-hover: #839cff;
+  --c-primary-soft: #2a2f3a;
+  --c-strong: #f2f2f5;
+  --c-text: #f2f2f5;
+  --c-muted: #9aa0ac;
+  --c-subtle: #9aa0ac;
+  --c-faint: #8a8f98;
+  --c-border: #2e323b;
+  --c-divider: #262a33;
+  --c-tile: #1a1d24;
+  --c-tile-strong: #20242c;
+  --c-inverse: #f2f2f5;
+  --c-on-inverse: #16232b;
+  --c-red: #f04d6b;
+  --c-red-soft: #3a2228;
+  --c-green: #4ed9a6;
+  --c-success-soft: #17301f;
+  --c-on-success-soft: #7fe0a0;
+  --c-verified-soft: #14312a;
+  --c-teal: #20d3cd;
+  --c-orange: #ff7a2e;
+  --c-amber: #ffc160;
+  --c-purple: #9b8cff;
+  --c-blue: #5b9bff;
+  --c-trend-up: #34d399;
+  --c-trend-down: #f87171;
+  --c-notice-soft: #33241a;
+  --c-info-soft: #172238;
+  --c-on-info-soft: #9dbbff;
+  --c-neutral-soft: #2a2e36;
+  --c-unread: #ff4a5e;
+  --c-warning: #ffca28;
+  --c-otp: #232730;
+  --c-invite-blue: #4a61d8;
+  --c-invite-blue-deep: #2b3da6;
+  --c-invite-green: #3f9462;
+  --c-invite-green-deep: #2a6b45;
+  --c-overlay: rgb(0 0 0 / 0.6);
+  --shadow-color: rgb(0 0 0 / 0.25);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-hoves), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-background: var(--c-background);
+  --color-surface: var(--c-surface);
+  --color-card: var(--c-card);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-strong: var(--c-strong);
+  --color-text: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-subtle: var(--c-subtle);
+  --color-faint: var(--c-faint);
+  --color-border: var(--c-border);
+  --color-divider: var(--c-divider);
+  --color-tile: var(--c-tile);
+  --color-tile-strong: var(--c-tile-strong);
+  --color-inverse: var(--c-inverse);
+  --color-on-inverse: var(--c-on-inverse);
+  --color-red: var(--c-red);
+  --color-red-soft: var(--c-red-soft);
+  --color-green: var(--c-green);
+  --color-success-soft: var(--c-success-soft);
+  --color-on-success-soft: var(--c-on-success-soft);
+  --color-verified-soft: var(--c-verified-soft);
+  --color-teal: var(--c-teal);
+  --color-orange: var(--c-orange);
+  --color-amber: var(--c-amber);
+  --color-purple: var(--c-purple);
+  --color-blue: var(--c-blue);
+  --color-trend-up: var(--c-trend-up);
+  --color-trend-down: var(--c-trend-down);
+  --color-notice-soft: var(--c-notice-soft);
+  --color-info-soft: var(--c-info-soft);
+  --color-on-info-soft: var(--c-on-info-soft);
+  --color-neutral-soft: var(--c-neutral-soft);
+  --color-unread: var(--c-unread);
+  --color-warning: var(--c-warning);
+  --color-otp: var(--c-otp);
+  --color-invite-blue: var(--c-invite-blue);
+  --color-invite-blue-deep: var(--c-invite-blue-deep);
+  --color-invite-green: var(--c-invite-green);
+  --color-invite-green-deep: var(--c-invite-green-deep);
+  --color-overlay: var(--c-overlay);
+
+  --shadow-button: 0 1px 2px var(--shadow-color);
+  --shadow-card: 0 1px 2px var(--shadow-color), 0 0 0 1px var(--c-divider);
+  --shadow-pop: var(--shadow-pop);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-in-right: slide-in-right 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes shimmer {
+  0% { opacity: 0.55; }
+  50% { opacity: 1; }
+  100% { opacity: 0.55; }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-background text-text font-sans;
+    font-size: 14px;
+  }
+  ::selection {
+    background: var(--c-primary-soft);
+    color: var(--c-strong);
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-border) transparent;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

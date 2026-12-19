@@ -1,0 +1,19 @@
+services:
+  tofun_business_web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_VERSION: ${NEXT_PUBLIC_APP_VERSION:-1.0.0}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+        NEXT_PUBLIC_APPLE_SERVICE_ID: ${NEXT_PUBLIC_APPLE_SERVICE_ID:-}
+        NEXT_PUBLIC_APPLE_REDIRECT_URI: ${NEXT_PUBLIC_APPLE_REDIRECT_URI:-}
+    image: tofun_business_web:latest
+    container_name: tofun_business_web
+    restart: unless-stopped
+    environment:
+      PORT: 4817
+      TOFUN_API_ROOT: ${TOFUN_API_ROOT:-https://b2b-api.tofun.app}
+      TOFUN_MESSENGER_ROOT: ${TOFUN_MESSENGER_ROOT:-https://messenger.tofun.app}
+    # Xarici port: APP_PORT (defolt 4817). Konteynerin içində həmişə 4817.
+    ports:
+      - "${APP_PORT:-4817}:4817"

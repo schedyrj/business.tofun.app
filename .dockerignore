@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+_to_delete
+CLAUDE.md
+.claude
+*.log
+.env
+.env.local
+.env.*.local
+tsconfig.tsbuildinfo
+Dockerfile
+docker-compose.yml
+.dockerignore
+AGENTS.md

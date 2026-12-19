@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+build
+.env*.local
+.env
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.idea
+.vscode
+CLAUDE.md
+.claude
+_to_delete
+AGENTS.md
