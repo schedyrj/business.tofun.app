@@ -1,17 +1,18 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { CalendarX2, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react';
+import { AlertCircle, CalendarX2, ChevronLeft, ChevronRight, Plus, RotateCw } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useMemo } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 
 import { AppointmentList, DayTimeline, MonthGrid, WeekGrid } from '@/components/appointments/calendar';
+import { ReservationModal, type ReservationDraft } from '@/components/appointments/reservation-modal';
 import { STATUS_LABEL, durationOf, needsOutcome, useDuration } from '@/components/appointments/shared';
 import { Page } from '@/components/shell/page';
 import { Button } from '@/components/ui/button';
 import { Chips, EmptyState, ErrorState, Segmented, Skeleton } from '@/components/ui/display';
 import { Select } from '@/components/ui/field';
-import { bookingApi, staffApi } from '@/lib/api/endpoints';
+import { bookingApi, reservationsApi, staffApi } from '@/lib/api/endpoints';
 import {
   addDays,
   addMonths,
@@ -26,9 +27,9 @@ import {
   weekdayDayMonth,
   dayMonth,
 } from '@/lib/format';
-import { qk, useAccess, useActiveVenue } from '@/lib/hooks/venue';
+import { qk, useAccess, useActiveVenue, useFeatures } from '@/lib/hooks/venue';
 import { useI18n } from '@/lib/i18n/provider';
-import type { AppointmentStatus } from '@/lib/types';
+import type { AppointmentStatus, ManualReservation } from '@/lib/types';
 import { personName } from '@/lib/utils';
 
 type View = 'day' | 'week' | 'month';
@@ -43,8 +44,18 @@ function AppointmentsScreen() {
   const params = useSearchParams();
   const { venue } = useActiveVenue();
   const { can } = useAccess();
+  const { enabled } = useFeatures();
   const venueId = venue!.id;
   const duration = useDuration();
+  const canReserve = enabled('staff_slot_blocking');
+
+  // Açıq rezerv forması. `key` hər açılışda dəyişir — forma ilkin dəyərlərini
+  // propslardan təzədən götürsün.
+  const [reservationForm, setReservationForm] = useState<{
+    key: number;
+    reservation: ManualReservation | null;
+    draft: ReservationDraft | null;
+  } | null>(null);
 
   const view = (params.get('view') as View) || 'day';
   const filter = (params.get('status') as Filter) || 'all';
@@ -86,6 +97,15 @@ function AppointmentsScreen() {
     refetchInterval: 60_000,
   });
 
+  // MANUAL REZERVLƏR yalnız "Hamısı" çipində: statusu yoxdur, "Gözləyir" və ya
+  // "Ləğv edilib" süzgəcində görünməsi çipin dediyinə zidd olardı.
+  const reservationsQuery = useQuery({
+    queryKey: qk.reservations(venueId, `${range.from}:${range.to}`),
+    queryFn: () => reservationsApi.list(venueId, range.from, range.to),
+    enabled: filter === 'all',
+    refetchInterval: 60_000,
+  });
+
   const staffQuery = useQuery({
     queryKey: qk.staff(venueId),
     queryFn: () => staffApi.list(venueId),
@@ -104,6 +124,18 @@ function AppointmentsScreen() {
         : all,
     [all, staffFilter],
   );
+
+  const holds = useMemo(
+    () =>
+      filter === 'all'
+        ? (reservationsQuery.data ?? []).filter((r) => !staffFilter || r.staff_id === staffFilter)
+        : [],
+    [filter, reservationsQuery.data, staffFilter],
+  );
+
+  const openNew = (draft: ReservationDraft) => setReservationForm({ key: Date.now(), reservation: null, draft });
+  const openReservation = (reservation: ManualReservation) =>
+    setReservationForm({ key: Date.now(), reservation, draft: null });
 
   const filtered = useMemo(() => {
     if (filter === 'all') return byStaff;
@@ -154,15 +186,25 @@ function AppointmentsScreen() {
       title={t('appointments')}
       subtitle={query.data ? t('daySummary', { count: filtered.length, duration: duration(totalMinutes) }) : undefined}
       actions={
-        <Segmented<View>
-          value={view}
-          onChange={(v) => update({ view: v })}
-          options={[
-            { value: 'day', label: t('viewDay') },
-            { value: 'week', label: t('viewWeek') },
-            { value: 'month', label: t('viewMonth') },
-          ]}
-        />
+        <>
+          <Segmented<View>
+            value={view}
+            onChange={(v) => update({ view: v })}
+            options={[
+              { value: 'day', label: t('viewDay') },
+              { value: 'week', label: t('viewWeek') },
+              { value: 'month', label: t('viewMonth') },
+            ]}
+          />
+          {canReserve && (
+            <Button
+              icon={<Plus className="size-4" />}
+              onClick={() => openNew({ date: view === 'day' ? date : new Date(), staffId: staffFilter })}
+            >
+              {t('manualReservationAdd')}
+            </Button>
+          )}
+        </>
       }
     >
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -203,7 +245,10 @@ function AppointmentsScreen() {
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={() => query.refetch()}
+            onClick={() => {
+              query.refetch();
+              if (filter === 'all') reservationsQuery.refetch();
+            }}
             aria-label={t('retry')}
             className={query.isFetching ? 'animate-spin' : ''}
           >
@@ -245,44 +290,88 @@ function AppointmentsScreen() {
         }))}
       />
 
-      {query.isLoading ? (
+      {/* Rezervlər oxunmayıbsa təqvim BOŞ SAAT göstərməməlidir — xəbərdarlıq. */}
+      {reservationsQuery.isError && filter === 'all' && (
+        <div className="mb-4 flex items-center gap-2 rounded-[12px] bg-red-soft px-3.5 py-2.5 text-[13px] text-strong">
+          <AlertCircle className="size-4 shrink-0 text-red" />
+          <span className="min-w-0 flex-1">{t('manualReservationsNotLoaded')}</span>
+          <Button variant="outline" size="sm" onClick={() => reservationsQuery.refetch()}>
+            {t('retry')}
+          </Button>
+        </div>
+      )}
+
+      {query.isLoading || (filter === 'all' && reservationsQuery.isLoading) ? (
         <Skeleton className="h-[520px] rounded-2xl" />
       ) : query.isError ? (
         <ErrorState title={t('appointmentsNotLoaded')} onRetry={() => query.refetch()} />
       ) : view === 'month' ? (
-        <MonthGrid date={date} appointments={filtered} onPickDay={(d) => update({ view: 'day', date: apiDate(d) })} />
+        <MonthGrid
+          date={date}
+          appointments={filtered}
+          reservations={holds}
+          onPickDay={(d) => update({ view: 'day', date: apiDate(d) })}
+        />
       ) : view === 'week' ? (
         <>
           <div className="hidden md:block">
             <WeekGrid
               date={date}
               appointments={filtered}
+              reservations={holds}
               onPickDay={(d) => update({ view: 'day', date: apiDate(d) })}
+              onReservationClick={openReservation}
               open={hours.open}
               close={hours.close}
             />
           </div>
           <div className="md:hidden">
-            {filtered.length ? <AppointmentList appointments={filtered} showDate /> : <Empty filtered={filter !== 'all' || !!staffFilter} />}
+            {filtered.length || holds.length ? (
+              <AppointmentList appointments={filtered} reservations={holds} onReservationClick={openReservation} showDate />
+            ) : (
+              <Empty filtered={filter !== 'all' || !!staffFilter} />
+            )}
           </div>
         </>
-      ) : filtered.length === 0 && byStaff.length === 0 ? (
+      ) : filtered.length === 0 && byStaff.length === 0 && holds.length === 0 && !canReserve ? (
         <Empty filtered={!!staffFilter} />
       ) : (
         <>
           <div className="hidden md:block">
+            {/* Boş gün də şkala ilə göstərilir: rezerv elə boş saata toxunub yazılır. */}
             <DayTimeline
               date={date}
               appointments={filtered}
+              reservations={holds}
               staff={staffForColumns}
               open={hours.open}
               close={hours.close}
+              onReservationClick={openReservation}
+              onSlotClick={
+                canReserve
+                  ? (staffId, minutes) => openNew({ date, start: minutes, staffId: staffId ?? staffFilter })
+                  : undefined
+              }
             />
           </div>
           <div className="md:hidden">
-            {filtered.length ? <AppointmentList appointments={filtered} /> : <Empty filtered />}
+            {filtered.length || holds.length ? (
+              <AppointmentList appointments={filtered} reservations={holds} onReservationClick={openReservation} />
+            ) : (
+              <Empty filtered={filter !== 'all' || !!staffFilter} />
+            )}
           </div>
         </>
+      )}
+
+      {reservationForm && (
+        <ReservationModal
+          key={reservationForm.key}
+          venueId={venueId}
+          reservation={reservationForm.reservation}
+          draft={reservationForm.draft}
+          onClose={() => setReservationForm(null)}
+        />
       )}
     </Page>
   );

@@ -460,6 +460,55 @@ export type Leave = {
   reason?: string | null;
 };
 
+/**
+ * Blok və ya MANUAL REZERV — `GET /workforce/blocks`. Manual rezerv adı olan
+ * blokdur: işçi məşğuldur, müştəri tətbiqi saatı dolu görür, pul yoxdur.
+ * "Kim üçün" sahələri istəyə görədir; hamısı boşdursa `is_specified: false`.
+ * Vaxtlar salonun divar saatıdır, ofsetsiz.
+ */
+export type ManualReservation = {
+  id: number;
+  staff_id: number;
+  starts_at: string;
+  ends_at: string;
+  minutes: number;
+  reason: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  customer_name: string | null;
+  phone: string | null;
+  service_id: number | null;
+  service_name: string | null;
+  is_specified: boolean;
+  /** Yalnız məkan üzrə siyahıda gəlir. */
+  staff_name?: string | null;
+  slots_affected?: number | null;
+};
+
+export type ManualReservationPayload = {
+  starts_at: string;
+  ends_at?: string;
+  service_id?: number | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  phone?: string | null;
+  reason?: string | null;
+  /** Yalnız dəyişmədə: rezervi başqa işçiyə keçirir. */
+  staff_id?: number;
+};
+
+/** Rezerv formasının seçimləri — `GET /workforce/blocks/options`. */
+export type ReservationOptions = {
+  /** Sahib və ya `calendar.manage`: istənilən işçi. Əks halda yalnız özü. */
+  can_choose_staff: boolean;
+  staff: {
+    id: number;
+    name: string;
+    photo_url?: string | null;
+    services: { id: number; name: string; duration_min: number }[];
+  }[];
+};
+
 export type StaffSchedule = {
   staff_id: number;
   follows_venue_hours: boolean;

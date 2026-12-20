@@ -28,6 +28,8 @@ import type {
   VenueDocument,
   VenueVerification,
   Leave,
+  ManualReservation,
+  ManualReservationPayload,
   MediaCollection,
   MyStats,
   OtpStart,
@@ -37,6 +39,7 @@ import type {
   PaymentSummary,
   PhoneLookup,
   Profile,
+  ReservationOptions,
   Review,
   ReviewSummary,
   ScheduleDay,
@@ -290,6 +293,21 @@ export const staffApi = {
   invite: (id: number) => api.post<Staff>(`/workforce/staff/${id}/invite`),
   inviteConfirm: (id: number, code: string) => api.post<Staff>(`/workforce/staff/${id}/invite/confirm`, { code }),
   withdrawInvite: (id: number) => api.delete<Staff>(`/workforce/staff/${id}/invite`),
+};
+
+/**
+ * Manual rezervlər (backend-də "blok"): sahib və `calendar.manage` istənilən
+ * işçi üçün, qalan işçi yalnız özü üçün. Mobil `StaffScheduleService` blokları.
+ */
+export const reservationsApi = {
+  list: (venueId: number, from: string, to: string) =>
+    api.get<ManualReservation[]>('/workforce/blocks', { venue_id: venueId, from, to }),
+  options: (venueId: number) => api.get<ReservationOptions>('/workforce/blocks/options', { venue_id: venueId }),
+  create: (staffId: number, body: ManualReservationPayload) =>
+    api.post<ManualReservation>(`/workforce/staff/${staffId}/blocks`, body),
+  update: (staffId: number, id: number, body: ManualReservationPayload) =>
+    api.put<ManualReservation>(`/workforce/staff/${staffId}/blocks/${id}`, body),
+  remove: (staffId: number, id: number) => api.delete<unknown>(`/workforce/staff/${staffId}/blocks/${id}`),
 };
 
 // ── Money ───────────────────────────────────────────────────
