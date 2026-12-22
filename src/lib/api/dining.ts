@@ -250,8 +250,10 @@ export type NewReservation = {
   covers: number;
   area_id?: number | null;
   unit_ids?: number[] | null;
-  guest_name?: string | null;
-  guest_phone?: string | null;
+  /** Məcburidir — nömrə rezervin hesabını təyin edir (`+994XXXXXXXXX`). */
+  guest_first_name: string;
+  guest_last_name: string;
+  guest_phone: string;
   occasion?: string | null;
   note?: string | null;
 };

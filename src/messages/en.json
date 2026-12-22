@@ -1738,5 +1738,7 @@
  "dnSlotStep": "Time step",
  "dnDeleteSpecialDayTitle": "Delete this special day?",
  "dnMenuUrlInvalid": "The link must start with https://",
- "dnShiftName": "Shift {number}"
+ "dnShiftName": "Shift {number}",
+ "dnErrGuestBlocked": "This number's account is blocked — enter another number.",
+ "dnGuestPhoneHint": "When the guest signs in to Tofun with this number, they will see the booking in the app."
 }

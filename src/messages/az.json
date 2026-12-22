@@ -1738,5 +1738,7 @@
  "dnSlotStep": "Vaxt addımı",
  "dnDeleteSpecialDayTitle": "Xüsusi gün silinsin?",
  "dnMenuUrlInvalid": "Link https:// ilə başlamalıdır",
- "dnShiftName": "Növbə {number}"
+ "dnShiftName": "Növbə {number}",
+ "dnErrGuestBlocked": "Bu nömrənin hesabı bloklanıb — başqa nömrə yazın.",
+ "dnGuestPhoneHint": "Qonaq bu nömrə ilə Tofun-a daxil olanda rezervi tətbiqdə görəcək."
 }

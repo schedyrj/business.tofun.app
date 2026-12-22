@@ -1738,5 +1738,7 @@
  "dnSlotStep": "Шаг времени",
  "dnDeleteSpecialDayTitle": "Удалить особый день?",
  "dnMenuUrlInvalid": "Ссылка должна начинаться с https://",
- "dnShiftName": "Смена {number}"
+ "dnShiftName": "Смена {number}",
+ "dnErrGuestBlocked": "Аккаунт с этим номером заблокирован — укажите другой номер.",
+ "dnGuestPhoneHint": "Когда гость войдёт в Tofun с этим номером, он увидит бронь в приложении."
 }

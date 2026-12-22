@@ -60,6 +60,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   DINING_TOO_EARLY: 'dnErrTooEarly',
   DINING_STATE: 'dnErrState',
   DINING_PARTY_TOO_LARGE: 'dnErrPartyTooLarge',
+  DINING_GUEST_BLOCKED: 'dnErrGuestBlocked',
   RESOURCE_HAS_BOOKINGS: 'dnErrHasBookings',
   RESOURCE_LABEL_TAKEN: 'dnErrLabelTaken',
   RESOURCE_SHIFTS_OVERLAP: 'dnErrShiftsOverlap',

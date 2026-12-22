@@ -23,7 +23,14 @@ import { OCCASION_LABEL, hhmm, useDiningError, useRefreshDining } from './shared
  * "+ Rezerv": telefonla gələn (tarix + boş vaxt) və ya gəldi-oturdu (indi,
  * dərhal oturdulur). Host tətbiqdə satılmayan masaları da görür; masa
  * seçilməsə ən uyğunu server verir.
+ *
+ * Ad, soyad və mobil nömrə məcburidir (gəldi-oturduda da): rezerv nömrənin
+ * Tofun hesabına, yoxdursa server o nömrə üçün açdığı "yarı qonaq" hesaba
+ * yazılır — qonaq sonra bu nömrə ilə tətbiqə girəndə rezervi görür.
  */
+
+/** Müştəri tətbiqinin qəbul etdiyi mobil prefikslər (`PhoneUtils.isValid`). */
+const MOBILE = /^(10|40|50|51|55|60|70|77|99)\d{7}$/;
 export function NewReservationModal({
   open,
   onClose,
@@ -44,8 +51,10 @@ export function NewReservationModal({
   const [areaId, setAreaId] = useState<number | null>(null);
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [unitId, setUnitId] = useState<number | null>(null);
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
+  const [showErrors, setShowErrors] = useState(false);
   const [occasion, setOccasion] = useState('');
   const [note, setNote] = useState('');
 
@@ -58,8 +67,10 @@ export function NewReservationModal({
     setAreaId(null);
     setStartsAt(null);
     setUnitId(null);
-    setName('');
+    setFirstName('');
+    setLastName('');
     setPhone('');
+    setShowErrors(false);
     setOccasion('');
     setNote('');
   }, [open, initialDate]);
@@ -94,8 +105,9 @@ export function NewReservationModal({
         covers,
         area_id: areaId,
         unit_ids: unitId ? [unitId] : null,
-        guest_name: name.trim() || null,
-        guest_phone: phone ? `+994${phone}` : null,
+        guest_first_name: firstName.trim(),
+        guest_last_name: lastName.trim(),
+        guest_phone: `+994${phone}`,
         occasion: occasion || null,
         note: note.trim() || null,
       }),
@@ -108,6 +120,19 @@ export function NewReservationModal({
   });
 
   const canSave = covers > 0 && (source === 'walk_in' || !!startsAt);
+  const errors = {
+    firstName: firstName.trim() ? null : t('requiredField'),
+    lastName: lastName.trim() ? null : t('requiredField'),
+    phone: !phone ? t('requiredField') : MOBILE.test(phone) ? null : t('authEnterValidPhone'),
+  };
+  const guestValid = !errors.firstName && !errors.lastName && !errors.phone;
+  const save = () => {
+    if (!guestValid) {
+      setShowErrors(true);
+      return;
+    }
+    create.mutate();
+  };
   const slots = (availability.data?.shifts ?? []).flatMap((s) => s.slots.map((slot) => ({ ...slot, shift: s.name })));
 
   return (
@@ -121,7 +146,7 @@ export function NewReservationModal({
           <Button variant="secondary" onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button onClick={() => create.mutate()} loading={create.isPending} disabled={!canSave}>
+          <Button onClick={save} loading={create.isPending} disabled={!canSave}>
             {t('save')}
           </Button>
         </div>
@@ -212,8 +237,30 @@ export function NewReservationModal({
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label={t('dnGuestName')} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-          <PhoneInput label={t('phone')} value={phone} onChange={setPhone} id="dn-phone" />
+          <Input
+            label={t('authFirstName')}
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            maxLength={40}
+            autoComplete="off"
+            error={showErrors ? errors.firstName : null}
+          />
+          <Input
+            label={t('authLastName')}
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            maxLength={40}
+            autoComplete="off"
+            error={showErrors ? errors.lastName : null}
+          />
+          <PhoneInput
+            label={t('phone')}
+            value={phone}
+            onChange={setPhone}
+            id="dn-phone"
+            error={showErrors ? errors.phone : null}
+            hint={t('dnGuestPhoneHint')}
+          />
           <Select label={t('dnOccasion')} value={occasion} onChange={(e) => setOccasion(e.target.value)}>
             <option value="">—</option>
             {Object.entries(OCCASION_LABEL).map(([value, key]) => (
