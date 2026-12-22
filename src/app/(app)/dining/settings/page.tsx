@@ -149,6 +149,7 @@ function ProfileTab({ query }: { query: SettingsQuery }) {
         <div className="space-y-6">
           <ChipGroup
             title={t('dnCuisines')}
+            hint={t('dnCuisinesHint')}
             options={query.data.catalog.cuisines}
             prefix="dnCuisine_"
             value={form.cuisines}
@@ -198,12 +199,14 @@ function ProfileTab({ query }: { query: SettingsQuery }) {
 
 function ChipGroup({
   title,
+  hint,
   options,
   prefix,
   value,
   onToggle,
 }: {
   title: string;
+  hint?: string;
   options: string[];
   prefix: string;
   value: string[];
@@ -212,7 +215,8 @@ function ChipGroup({
   const { t } = useI18n();
   return (
     <div>
-      <p className="mb-2 text-[13px] font-medium text-strong">{title}</p>
+      <p className={cn('text-[13px] font-medium text-strong', hint ? 'mb-0.5' : 'mb-2')}>{title}</p>
+      {hint && <p className="mb-2 text-[12px] text-subtle">{hint}</p>}
       <div className="flex flex-wrap gap-2">
         {options.map((code) => {
           const key = `${prefix}${code}`;

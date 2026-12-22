@@ -49,7 +49,8 @@ type Draft = {
 };
 
 const EMPTY: Draft = {
-  kind: null,
+  // Gözəllik salonu susmaqla seçilidir (İlkin) — restoran bir kliklə.
+  kind: 'beauty',
   name: '',
   description: '',
   phone: '',
@@ -104,7 +105,8 @@ export function OnboardingFlow() {
     draft.name.trim().length >= 2 &&
     draft.address.trim().length >= 3 &&
     draft.point !== null &&
-    draft.categories.length > 0;
+    // Restoranın mətbəxi qeydiyyatda soruşulmur — sonra "Restoran parametrləri"ndə.
+    (draft.kind === 'restaurant' || draft.categories.length > 0);
 
   const next = () => {
     setSubmitted(true);
@@ -390,14 +392,13 @@ function ProfileStep({ draft, set, submitted }: { draft: Draft; set: (p: Partial
         </div>
       </Card>
 
-      {kind && (
+      {kind?.code === 'restaurant' && (
+        <p className="rounded-[10px] bg-tile px-3.5 py-3 text-[13px] text-muted">{t('brRestaurantLaterHint')}</p>
+      )}
+      {kind && kind.code !== 'restaurant' && (
         <Card className="p-5 sm:p-6">
-          <p className="text-[14px] font-semibold text-strong">
-            {kind.code === 'restaurant' ? t('dnCuisines') : t('webTofunCategories')}
-          </p>
-          <p className="mt-0.5 mb-4 text-[12.5px] text-subtle">
-            {kind.code === 'restaurant' ? t('brCuisinesHint', { max: kind.max_categories ?? 6 }) : t('webTofunCategoriesHint')}
-          </p>
+          <p className="text-[14px] font-semibold text-strong">{t('webTofunCategories')}</p>
+          <p className="mt-0.5 mb-4 text-[12.5px] text-subtle">{t('webTofunCategoriesHint')}</p>
           <CategoryPicker
             kind={kind.code}
             catalogue={kind.categories}

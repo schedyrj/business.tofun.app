@@ -2018,5 +2018,7 @@
  "dnErrDayRuleRange": "The end date is before the start.",
  "dnErrDepositAmount": "Enter the deposit amount.",
  "dnErrDayRulesDeploy": "The server needs its database migration for this.",
- "dnErrNoDeposit": "This booking has no deposit."
+ "dnErrNoDeposit": "This booking has no deposit.",
+ "brRestaurantLaterHint": "Tables, cuisine and the menu are set up after sign-up, in «Restaurant settings».",
+ "dnCuisinesHint": "Optional. Guests find the restaurant with search filters like «Azerbaijani» or «Italian». Up to 6: picking everything would put you under every filter and make search useless."
 }

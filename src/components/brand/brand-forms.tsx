@@ -31,7 +31,8 @@ export function NewBrandModal({ open, onClose, onCreated }: { open: boolean; onC
   const kinds = useKinds();
   const brandError = useBrandError();
   const refresh = useBrandRefresh();
-  const [kind, setKind] = useState<BrandKind | null>(null);
+  // Susmaqla gözəllik salonu (İlkin).
+  const [kind, setKind] = useState<BrandKind | null>('beauty');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [codes, setCodes] = useState<string[]>([]);
@@ -41,7 +42,8 @@ export function NewBrandModal({ open, onClose, onCreated }: { open: boolean; onC
   const [phone, setPhone] = useState('');
   const [tried, setTried] = useState(false);
   const info = (kinds.data ?? []).find((k) => k.code === kind) ?? null;
-  const valid = !!kind && name.trim().length >= 2 && codes.length > 0 && address.trim().length >= 3 && !!point;
+  // Restoranın mətbəxi sonra — "Restoran parametrləri → Profil".
+  const valid = !!kind && name.trim().length >= 2 && (kind === 'restaurant' || codes.length > 0) && address.trim().length >= 3 && !!point;
 
   const save = useMutation({
     mutationFn: () =>
@@ -123,11 +125,12 @@ export function NewBrandModal({ open, onClose, onCreated }: { open: boolean; onC
           rows={2}
           maxLength={2000}
         />
-        {info && (
+        {info?.code === 'restaurant' && (
+          <p className="rounded-[10px] bg-tile px-3.5 py-3 text-[13px] text-muted">{t('brRestaurantLaterHint')}</p>
+        )}
+        {info && info.code !== 'restaurant' && (
           <section>
-            <p className="mb-2 text-[13px] font-semibold text-strong">
-              {info.code === 'restaurant' ? t('dnCuisines') : t('webTofunCategories')}
-            </p>
+            <p className="mb-2 text-[13px] font-semibold text-strong">{t('webTofunCategories')}</p>
             <CategoryPicker kind={info.code} catalogue={info.categories} value={codes} onChange={setCodes} max={info.max_categories} />
             {tried && codes.length === 0 && <p className="mt-1.5 text-[12px] text-red">{t('brPickCategory')}</p>}
           </section>

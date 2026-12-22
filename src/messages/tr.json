@@ -2018,5 +2018,7 @@
  "dnErrDayRuleRange": "Bitiş tarihi başlangıçtan önce.",
  "dnErrDepositAmount": "Depozito tutarını yazın.",
  "dnErrDayRulesDeploy": "Bunun için sunucuda veritabanı geçişi gerekli.",
- "dnErrNoDeposit": "Bu rezervasyonda depozito yok."
+ "dnErrNoDeposit": "Bu rezervasyonda depozito yok.",
+ "brRestaurantLaterHint": "Masalar, mutfak türü ve menü kayıttan sonra «Restoran ayarları»nda kurulur.",
+ "dnCuisinesHint": "İsteğe bağlı. Misafirler restoranı «Azerbaycan», «İtalyan» gibi filtrelerle bulur. En fazla 6: hepsini seçerseniz her filtrede çıkar ve arama anlamını yitirir."
 }

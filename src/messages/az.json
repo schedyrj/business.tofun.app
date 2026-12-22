@@ -2018,5 +2018,7 @@
  "dnErrDayRuleRange": "Bitmə tarixi başlanğıcdan əvvəldir.",
  "dnErrDepositAmount": "Depozit məbləğini yazın.",
  "dnErrDayRulesDeploy": "Bu bölmə üçün serverdə miqrasiya işlədilməlidir.",
- "dnErrNoDeposit": "Bu rezervdə depozit yoxdur."
+ "dnErrNoDeposit": "Bu rezervdə depozit yoxdur.",
+ "brRestaurantLaterHint": "Masalar, mətbəx növü və menyu qeydiyyatdan sonra «Restoran parametrləri»ndə qurulur.",
+ "dnCuisinesHint": "İstəyə görə. Müştərilər axtarışda «Azərbaycan», «İtalyan» kimi süzgəclə restoranı bu siyahıdan tapır. Ən çox 6: hamısını seçsəniz restoran hər süzgəcdə çıxar və axtarış mənasını itirər."
 }
