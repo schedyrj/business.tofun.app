@@ -26,11 +26,17 @@ export function DaysEditor({
   rows,
   onChange,
   limits,
+  overnight,
 }: {
   rows: DayRow[];
   onChange: (rows: DayRow[]) => void;
   /** Hər gün üçün icazə verilən aralıq (məs. məkanın iş saatı) — ipucu üçün. */
   limits?: Record<number, { open: boolean; start: number; end: number } | undefined>;
+  /**
+   * Gecəni keçən gün olar (məkanın iş saatı): bağlanma açılışdan tezdirsə
+   * ertəsi gündür (11:00–02:00). İşçinin həftəsi gecə yarısını keçmir.
+   */
+  overnight?: boolean;
 }) {
   const { t, intl } = useI18n();
   const set = (weekday: number, patch: Partial<DayRow>) =>
@@ -41,7 +47,8 @@ export function DaysEditor({
       {WEEKDAY_DISPLAY_ORDER.map((weekday) => {
         const row = rows.find((r) => r.weekday === weekday)!;
         const limit = limits?.[weekday];
-        const invalid = row.on && row.end <= row.start;
+        const invalid = row.on && !daySpanValid(row, overnight);
+        const nextDay = overnight && row.on && !invalid && row.end <= row.start;
         return (
           <li key={weekday} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
             <div className="flex w-40 items-center gap-3">
@@ -55,6 +62,11 @@ export function DaysEditor({
                 <TimeBox value={row.start} onChange={(start) => set(weekday, { start })} invalid={invalid} />
                 <span className="text-subtle">–</span>
                 <TimeBox value={row.end} onChange={(end) => set(weekday, { end })} invalid={invalid} />
+                {nextDay && (
+                  <span className="rounded-full bg-info-soft px-2 py-0.5 text-[11.5px] font-medium text-on-info-soft">
+                    {t('bhNextDay')}
+                  </span>
+                )}
                 <button
                   type="button"
                   className="ml-1 hidden size-8 items-center justify-center rounded-lg text-subtle hover:bg-tile hover:text-strong sm:flex"
@@ -82,7 +94,15 @@ export function DaysEditor({
   );
 }
 
-function TimeBox({ value, onChange, invalid }: { value: number; onChange: (v: number) => void; invalid?: boolean }) {
+/**
+ * Gün aralığı düzgündürmü: adi gündə bağlanma açılışdan sonradır; gecəni
+ * keçə bilən gündə (iş saatı) yalnız eyni saat olmaz.
+ */
+export function daySpanValid(row: Pick<DayRow, 'start' | 'end'>, overnight?: boolean) {
+  return overnight ? row.end % 1440 !== row.start % 1440 : row.end > row.start;
+}
+
+export function TimeBox({ value, onChange, invalid }: { value: number; onChange: (v: number) => void; invalid?: boolean }) {
   return (
     <input
       type="time"

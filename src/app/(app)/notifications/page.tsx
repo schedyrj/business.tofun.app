@@ -2,19 +2,19 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BellOff, CalendarPlus, CalendarX2, CheckCheck, CreditCard, Gift, UserCog, Users } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { BrowserAlertsCard } from '@/components/notifications/browser-alerts';
 import { Page } from '@/components/shell/page';
 import { Button } from '@/components/ui/button';
 import { Card, EmptyState, ErrorState, Segmented, Skeleton } from '@/components/ui/display';
 import { notificationsApi } from '@/lib/api/endpoints';
 import { relativeTime } from '@/lib/format';
+import { useOpenNotification } from '@/lib/hooks/notifications';
 import { useErrorMessage } from '@/lib/hooks/use-error';
-import { qk, useAccess, useVenueId } from '@/lib/hooks/venue';
+import { qk, useVenueId } from '@/lib/hooks/venue';
 import { useI18n, type MessageKey } from '@/lib/i18n/provider';
-import type { AppNotification } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 type Tab = 'all' | 'booking' | 'payment' | 'staff_request';
@@ -30,11 +30,9 @@ const KIND: Record<string, { icon: typeof Users; tone: string; title: MessageKey
 
 export default function NotificationsPage() {
   const { t, intl } = useI18n();
-  const router = useRouter();
   const venueId = useVenueId();
   const client = useQueryClient();
   const errorMessage = useErrorMessage();
-  const { can } = useAccess();
   const [tab, setTab] = useState<Tab>('all');
 
   const list = useInfiniteQuery({
@@ -54,14 +52,7 @@ export default function NotificationsPage() {
   });
 
   /** Bildiriş nəyə aiddirsə, onu açır — mobil `notificationOpener`. */
-  const open = (n: AppNotification) => {
-    if (n.subject_type === 'commission' && can('payments.manage')) return router.push('/settings/commission');
-    if (n.kind === 'referral') return router.push(n.subject_type === 'wallet' ? '/referral/wallet' : '/referral/referrals');
-    if (n.subject_type === 'appointment' && n.subject_id) return router.push(`/appointments/${n.subject_id}`);
-    if (n.subject_type === 'payment' && n.subject_id && can('payments.manage')) return router.push(`/payments/${n.subject_id}`);
-    if (n.subject_type === 'staff' && n.subject_id && can('staff.manage')) return router.push(`/staff/${n.subject_id}`);
-    if (n.subject_type === 'review') return router.push('/reviews');
-  };
+  const open = useOpenNotification();
 
   return (
     <Page
@@ -76,6 +67,7 @@ export default function NotificationsPage() {
         )
       }
     >
+      <BrowserAlertsCard />
       <Segmented
         className="mb-4"
         value={tab}

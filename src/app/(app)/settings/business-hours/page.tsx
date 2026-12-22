@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 
 import { SaveButton, SettingsCard } from '@/components/settings/settings-form';
 import { Page } from '@/components/shell/page';
-import { DaysEditor, type DayRow } from '@/components/staff/week-editor';
+import { SpecialDaysCard } from '@/components/settings/special-days';
+import { DaysEditor, daySpanValid, type DayRow } from '@/components/staff/week-editor';
 import { venueApi } from '@/lib/api/endpoints';
 import { useErrorMessage } from '@/lib/hooks/use-error';
 import { qk, useVenueId } from '@/lib/hooks/venue';
@@ -41,7 +42,8 @@ export default function BusinessHoursPage() {
           weekday: r.weekday,
           is_open: r.on,
           open_minutes: r.on ? r.start : null,
-          close_minutes: r.on ? Math.min(r.end, 1439) : null,
+          // Açılışdan tezdirsə ertəsi gündür (11:00–02:00) — server belə oxuyur.
+          close_minutes: r.on ? r.end : null,
         })),
       ),
     onSuccess: () => {
@@ -52,7 +54,7 @@ export default function BusinessHoursPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  const invalid = rows?.some((r) => r.on && r.end <= r.start);
+  const invalid = rows?.some((r) => r.on && !daySpanValid(r, true));
 
   return (
     <Page back="/settings" title={t('businessHours')} subtitle={t('businessHoursSubtitle')} width="narrow">
@@ -63,8 +65,16 @@ export default function BusinessHoursPage() {
         onRetry={() => query.refetch()}
         footer={<SaveButton dirty={!!rows && !invalid && JSON.stringify(rows) !== initial} loading={save.isPending} onClick={() => save.mutate()} />}
       >
-        {rows && <DaysEditor rows={rows} onChange={setRows} />}
+        {rows && (
+          <>
+            <DaysEditor rows={rows} onChange={setRows} overnight />
+            <p className="mt-3 text-[12.5px] text-subtle">{t('bhOvernightHint')}</p>
+          </>
+        )}
       </SettingsCard>
+      <div className="mt-6">
+        <SpecialDaysCard />
+      </div>
     </Page>
   );
 }

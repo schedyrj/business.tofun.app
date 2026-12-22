@@ -18,6 +18,8 @@ import { useT } from '@/lib/i18n/provider';
 import { cn } from '@/lib/utils';
 
 import { DownloadApp } from './download-app';
+import { HoursPromptBanner, HoursPromptCard } from './hours-prompt';
+import { NotificationPermissionBar, NotificationWatcher } from './notification-watcher';
 import {
   ACCOUNT_NAV,
   MOBILE_NAV,
@@ -86,6 +88,9 @@ function Frame({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh min-w-0 flex-col">
         <MobileTopBar />
         <VerificationBanner />
+        <HoursPromptBanner />
+        <NotificationPermissionBar />
+        <NotificationWatcher />
         <main className="flex-1 pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
         <MobileBottomNav />
       </div>
@@ -125,6 +130,7 @@ function Sidebar() {
 
       <div className="px-3 pb-3">
         <VenueSwitcher />
+        <HoursPromptCard className="mt-2" />
       </div>
 
       <nav className="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-3 py-2">

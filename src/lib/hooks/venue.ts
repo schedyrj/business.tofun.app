@@ -36,6 +36,7 @@ export const qk = {
   payment: (venueId: number, id: number) => ['payment', venueId, id] as const,
   commission: (id: number) => ['commission', id] as const,
   businessHours: (id: number) => ['business-hours', id] as const,
+  specialDays: (id: number) => ['special-days', id] as const,
   bookingRules: (id: number) => ['booking-rules', id] as const,
   tax: (id: number) => ['tax', id] as const,
   cancellation: (id: number) => ['cancellation', id] as const,

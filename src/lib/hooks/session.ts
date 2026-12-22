@@ -47,8 +47,9 @@ export function useUnreadCount() {
     queryKey: qk.notifications(venueId, 'badge'),
     queryFn: () => notificationsApi.list(venueId, { per_page: 50 }),
     enabled: venueId > 0,
+    // Tez-tez yoxlamanı `NotificationWatcher` (qabıqda) edir — eyni açar.
     refetchInterval: 60_000,
-    staleTime: 30_000,
+    staleTime: 10_000,
   });
   return query.data?.items.filter((n) => !n.is_read).length ?? 0;
 }

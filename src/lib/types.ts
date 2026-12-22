@@ -202,7 +202,37 @@ export type BusinessHoursDay = {
   weekday: number;
   is_open: boolean;
   open_minutes: number | null;
+  /** Açılışdan tezdirsə ertəsi gündür (11:00–02:00 = 660 → 120). */
   close_minutes: number | null;
+  overnight?: boolean;
+};
+
+/** Xüsusi gün (bayram, təmir): bağlı və ya fərqli saat. */
+export type SpecialDay = {
+  id: number;
+  starts_on: string;
+  ends_on: string;
+  is_open: boolean;
+  open_minutes: number | null;
+  close_minutes: number | null;
+  overnight: boolean;
+  note: string | null;
+  repeats_yearly: boolean;
+  /** Növbəti tətbiq olunduğu gün; keçmişdirsə null. */
+  next_on: string | null;
+  past: boolean;
+  /** Yalnız yazandan sonra: bağlanan saatlara düşən rezervlər. */
+  bookings_affected?: number;
+};
+
+export type SpecialDayInput = {
+  starts_on: string;
+  ends_on: string | null;
+  is_open: boolean;
+  open_minutes: number | null;
+  close_minutes: number | null;
+  note: string | null;
+  repeats_yearly: boolean;
 };
 
 export type BookingRules = {

@@ -11,6 +11,8 @@ import type {
   AuthResult,
   BookingRules,
   BusinessHoursDay,
+  SpecialDay,
+  SpecialDayInput,
   CancellationPolicy,
   Charge,
   Checkout,
@@ -187,6 +189,12 @@ export const venueApi = {
   businessHours: (id: number) => api.get<BusinessHoursDay[]>(`${venue(id)}/business-hours`),
   saveBusinessHours: (id: number, days: BusinessHoursDay[]) =>
     api.put<BusinessHoursDay[]>(`${venue(id)}/business-hours`, { days }),
+  specialDays: (id: number) => api.get<SpecialDay[]>(`${venue(id)}/business-hours/special-days`),
+  createSpecialDay: (id: number, body: SpecialDayInput) =>
+    api.post<SpecialDay>(`${venue(id)}/business-hours/special-days`, body),
+  updateSpecialDay: (id: number, dayId: number, body: SpecialDayInput) =>
+    api.put<SpecialDay>(`${venue(id)}/business-hours/special-days/${dayId}`, body),
+  deleteSpecialDay: (id: number, dayId: number) => api.delete(`${venue(id)}/business-hours/special-days/${dayId}`),
   bookingRules: (id: number) => api.get<BookingRules>(`${venue(id)}/booking-rules`),
   saveBookingRules: (id: number, body: BookingRules) => api.put<BookingRules>(`${venue(id)}/booking-rules`, body),
   tax: (id: number) => api.get<TaxSettings>(`${venue(id)}/tax-settings`),
