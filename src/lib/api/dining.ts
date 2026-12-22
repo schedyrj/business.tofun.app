@@ -140,6 +140,8 @@ export type DiningPolicy = {
   grace_minutes: number;
   max_party: number;
   horizon_days: number;
+  /** "Vaxt addımı": başlama saatlarının arası (10/15/20/30/60); növbələrə də tətbiq olunur. */
+  slot_step?: number;
 };
 
 export type RestaurantProfile = {

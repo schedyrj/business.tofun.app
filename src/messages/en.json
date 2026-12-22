@@ -2065,5 +2065,8 @@
  "webNotifBrowserOff": "Off — shown only in the open panel tab.",
  "webNotifBlocked": "Browser notifications are blocked — allow them in the browser’s site settings.",
  "webNotifSound": "Sound",
- "webNotifOpen": "Open"
+ "webNotifOpen": "Open",
+ "dnTurnEveryone": "All parties",
+ "dnTurnTimesHint": "A booking holds the table this long — nobody else gets it meanwhile.",
+ "dnSlotStepHint": "The gap between start times offered to guests (15 min: 19:00, 19:15, 19:30…). Applies to shifts too."
 }

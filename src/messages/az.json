@@ -2065,5 +2065,8 @@
  "webNotifBrowserOff": "Bağlıdır — yalnız panel açıq olan vərəqdə görünür.",
  "webNotifBlocked": "Brauzer bildirişləri bloklanıb — brauzerin sayt parametrlərindən icazə verin.",
  "webNotifSound": "Səs siqnalı",
- "webNotifOpen": "Aç"
+ "webNotifOpen": "Aç",
+ "dnTurnEveryone": "Bütün qonaqlar",
+ "dnTurnTimesHint": "Rezerv masanı bu müddət tutur — o vaxt masa başqasına verilmir.",
+ "dnSlotStepHint": "Müştəriyə təklif olunan başlama saatlarının arası (15 dəq: 19:00, 19:15, 19:30…). Növbələrə də tətbiq olunur."
 }

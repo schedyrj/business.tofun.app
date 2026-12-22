@@ -245,6 +245,9 @@ function ChipGroup({
 
 // ── Qaydalar ────────────────────────────────────────────────
 
+/** Başlama saatlarının addımı — `resource.shift.slot_step` / `dining.policy.slot_step`. */
+const STEPS = [10, 15, 20, 30, 60];
+
 function RulesTab({ query }: { query: SettingsQuery }) {
   const { t } = useI18n();
   const venueId = useVenueId();
@@ -279,12 +282,13 @@ function RulesTab({ query }: { query: SettingsQuery }) {
       {form && (
         <div className="space-y-6">
           <div>
-            <p className="mb-3 text-[14px] font-medium text-strong">{t('dnTurnTimes')}</p>
+            <p className="text-[14px] font-medium text-strong">{t('dnTurnTimes')}</p>
+            <p className="mt-0.5 mb-3 text-[12.5px] text-subtle">{t('dnTurnTimesHint')}</p>
             <ul className="space-y-2">
               {bands.map((band, i) => (
                 <li key={i} className="flex flex-wrap items-center gap-2">
                   <span className="w-36 text-[13.5px] text-muted">
-                    {band.max == null ? t('dnTurnMore') : t('dnTurnUpTo', { count: band.max })}
+                    {band.max == null ? (bands.length === 1 ? t('dnTurnEveryone') : t('dnTurnMore')) : t('dnTurnUpTo', { count: band.max })}
                   </span>
                   {band.max != null && (
                     <NumberStepper
@@ -320,7 +324,7 @@ function RulesTab({ query }: { query: SettingsQuery }) {
                   const fixed = bands.filter((b) => b.max != null).map((b) => b.max!);
                   const next = (fixed.length ? Math.max(...fixed) : 0) + 2;
                   const open = bands.find((b) => b.max == null);
-                  set({ turn_times: [...bands, { max: next, minutes: open?.minutes ?? 120 }] });
+                  set({ turn_times: [...bands, { max: next, minutes: open?.minutes ?? 60 }] });
                 }}
               >
                 {t('dnAddBand')}
@@ -329,6 +333,18 @@ function RulesTab({ query }: { query: SettingsQuery }) {
           </div>
 
           <div className="divide-y divide-divider">
+            <SettingRow
+              title={t('dnSlotStep')}
+              hint={t('dnSlotStepHint')}
+              control={
+                <Segmented
+                  size="sm"
+                  value={form.slot_step ?? 15}
+                  onChange={(v) => set({ slot_step: v })}
+                  options={STEPS.map((n) => ({ value: n, label: String(n) }))}
+                />
+              }
+            />
             <SettingRow
               title={t('dnBuffer')}
               control={<NumberStepper value={form.buffer_minutes} onChange={(v) => set({ buffer_minutes: v })} min={0} max={60} step={5} />}
@@ -387,7 +403,6 @@ function RulesTab({ query }: { query: SettingsQuery }) {
 type ShiftRow = Shift & { key: string };
 let seq = 0;
 const key = () => `s-${++seq}`;
-const STEPS = [10, 15, 20, 30, 60];
 
 function useFloorSetup() {
   const venueId = useVenueId();

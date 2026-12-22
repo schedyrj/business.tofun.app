@@ -2065,5 +2065,8 @@
  "webNotifBrowserOff": "Kapalı — yalnızca açık panel sekmesinde görünür.",
  "webNotifBlocked": "Tarayıcı bildirimleri engellendi — tarayıcının site ayarlarından izin verin.",
  "webNotifSound": "Ses",
- "webNotifOpen": "Aç"
+ "webNotifOpen": "Aç",
+ "dnTurnEveryone": "Tüm misafirler",
+ "dnTurnTimesHint": "Rezervasyon masayı bu süre tutar — o arada masa başkasına verilmez.",
+ "dnSlotStepHint": "Misafirlere sunulan başlangıç saatleri arası (15 dk: 19:00, 19:15, 19:30…). Vardiyalara da uygulanır."
 }
