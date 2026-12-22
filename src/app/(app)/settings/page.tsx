@@ -67,7 +67,8 @@ export default function SettingsPage() {
   const { can, isOwner } = useAccess();
   const { isRestaurant } = useVertical();
   const sections = isRestaurant ? [SECTIONS[0], RESTAURANT_SECTION, ...SECTIONS.slice(1)] : SECTIONS;
-  const link = venue ? `https://tofun.app/v/${venue.id}` : '';
+  // Restoranın linki masa rezervinə açılır (S11).
+  const link = venue ? `https://tofun.app/${isRestaurant ? 'r' : 'v'}/${venue.id}` : '';
 
   return (
     <Page title={t('businessSettings')} subtitle={t('businessSettingsSubtitle')} width="narrow">

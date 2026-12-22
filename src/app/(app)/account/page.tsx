@@ -5,6 +5,7 @@ import { Camera, Laptop, Loader2, LogOut, Moon, Sun, Trash2 } from 'lucide-react
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { LogoutDialog } from '@/components/auth/logout-dialog';
 import { PasswordField, isStrongPassword } from '@/components/auth/password-field';
 import { useTheme, type ThemeMode } from '@/components/providers/theme-provider';
 import { Page } from '@/components/shell/page';
@@ -37,10 +38,8 @@ export default function AccountPage() {
   const errorMessage = useErrorMessage();
   const [passwordOpen, setPasswordOpen] = useState(false);
 
-  const askLogout = async () => {
-    const ok = await confirm({ title: t('logoutConfirmTitle'), message: t('logoutConfirmBody'), confirmLabel: t('logout') });
-    if (ok) await logout();
-  };
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const askLogout = () => setLogoutOpen(true);
 
   const askDelete = async () => {
     const ok = await confirm({
@@ -52,7 +51,8 @@ export default function AccountPage() {
     if (!ok) return;
     try {
       await profileApi.deleteAccount();
-      await logout();
+      // Hesab yoxdur — bu brauzer də unudulur.
+      await logout({ forgetBrowser: true });
     } catch (error) {
       toast.error(errorMessage(error));
     }
@@ -104,6 +104,7 @@ export default function AccountPage() {
         </Card>
       </div>
       <PasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
+      <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </Page>
   );
 }

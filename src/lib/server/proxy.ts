@@ -6,14 +6,18 @@ import {
   clearTokens,
   isExpiringSoon,
   parseTokens,
+  parseTrust,
   readTokens,
   refreshSession,
   writeTokens,
+  writeTrust,
   type Tokens,
+  type Trust,
 } from "@/lib/server/session";
 
 /** Brauzerdən backend-ə ötürülən başlıqlar. Qalanları (cookie, host…) kəsilir. */
-const FORWARDED_REQUEST_HEADERS = ["content-type", "x-request-id"];
+// `user-agent`: "bu brauzeri xatırla" brauzeri onunla tanıyır (versiyasız).
+const FORWARDED_REQUEST_HEADERS = ["content-type", "x-request-id", "user-agent"];
 const FORWARDED_RESPONSE_HEADERS = [
   "content-type",
   "content-disposition",
@@ -143,6 +147,7 @@ export function createProxy(
     if (contentType.includes("application/json")) {
       const json = await upstream.json().catch(() => null);
       let issued: Tokens | null = null;
+      let trust: Trust | null = null;
 
       if (
         options.authRoutes &&
@@ -155,6 +160,11 @@ export function createProxy(
           const record = data as Record<string, unknown>;
           issued = parseTokens(record.tokens);
           if (issued) record.tokens = null;
+          // "Bu brauzeri xatırla" tokeni də gövdədən çıxır — JS onu görmür.
+          if ("trusted_browser" in record) {
+            trust = parseTrust(record.trusted_browser);
+            record.trusted_browser = null;
+          }
         }
       }
 
@@ -163,6 +173,7 @@ export function createProxy(
         writeTokens(response, req, issued);
         renewed = null;
       }
+      if (trust) writeTrust(response, req, trust);
     } else {
       response = new NextResponse(upstream.body, { status: upstream.status });
       for (const name of FORWARDED_RESPONSE_HEADERS) {

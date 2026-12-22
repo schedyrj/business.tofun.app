@@ -140,5 +140,9 @@
  "webAcceptToContinue": "Примите соглашения",
  "webSelectChat": "Выберите чат",
  "webSelectChatHint": "Откройте переписку с клиентом из списка.",
- "webLoadOlder": "Ранние сообщения"
+ "webLoadOlder": "Ранние сообщения",
+ "webLogoutNormal": "Выйти",
+ "webLogoutNormalHint": "Этот браузер запомнится на 10 дней — вход с этим номером без SMS-кода.",
+ "webLogoutSecure": "Безопасный выход",
+ "webLogoutSecureHint": "Браузер забывается — при следующем входе потребуется SMS-код. Выбирайте на чужом или общем компьютере."
 }

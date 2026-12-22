@@ -1,24 +1,27 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, ImagePlus, Loader2, LogOut, Pencil, X } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Loader2, LogOut, Pencil, X } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { LogoutDialog } from '@/components/auth/logout-dialog';
+import { LocationField, type GeoPoint } from '@/components/brand/map-picker';
+import { CategoryPicker, KindPicker, useCategoryLabel, useKindLabel } from '@/components/brand/pickers';
 import { DocumentRow, LegalFormPicker, useDocLabel, type LocalFile } from '@/components/onboarding/documents';
 import { Button } from '@/components/ui/button';
 import { Card, ErrorState, Skeleton } from '@/components/ui/display';
 import { Checkbox, Input, Textarea } from '@/components/ui/field';
+import type { BrandKind } from '@/lib/api/brands';
 import {
-  globalCategoriesApi,
   mediaApi,
   referralApi,
   AGREEMENTS,
   venueApi,
   verificationApi,
 } from '@/lib/api/endpoints';
-import { useLogout } from '@/lib/hooks/session';
+import { useKinds } from '@/lib/hooks/brands';
 import { useErrorMessage } from '@/lib/hooks/use-error';
 import { qk } from '@/lib/hooks/venue';
 import { useI18n } from '@/lib/i18n/provider';
@@ -26,12 +29,17 @@ import { cn } from '@/lib/utils';
 import { useVenueStore } from '@/stores/venue';
 
 type Draft = {
+  kind: BrandKind | null;
   name: string;
   description: string;
   phone: string;
   email: string;
   address: string;
-  categories: number[];
+  /** Filialın qısa adı: "Nərimanov" (könüllü). */
+  branchLabel: string;
+  point: GeoPoint | null;
+  /** Gözəllik — ToFun kateqoriya id-ləri, restoran — mətbəx kodları. */
+  categories: string[];
   inviteCode: string;
   logo: LocalFile | null;
   photos: LocalFile[];
@@ -41,11 +49,14 @@ type Draft = {
 };
 
 const EMPTY: Draft = {
+  kind: null,
   name: '',
   description: '',
   phone: '',
   email: '',
   address: '',
+  branchLabel: '',
+  point: null,
   categories: [],
   inviteCode: '',
   logo: null,
@@ -64,7 +75,7 @@ const toLocal = (file: File): LocalFile => ({ file, name: file.name, size: file.
  */
 export function OnboardingFlow() {
   const { t } = useI18n();
-  const logout = useLogout();
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const client = useQueryClient();
   const errorMessage = useErrorMessage();
   const setActive = useVenueStore((s) => s.setActiveVenueId);
@@ -88,7 +99,12 @@ export function OnboardingFlow() {
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const missingDocs = (form?.documents ?? []).filter((d) => d.is_required && !draft.documents[d.code]).length;
-  const profileValid = draft.name.trim().length >= 2 && draft.address.trim().length >= 3;
+  const profileValid =
+    draft.kind !== null &&
+    draft.name.trim().length >= 2 &&
+    draft.address.trim().length >= 3 &&
+    draft.point !== null &&
+    draft.categories.length > 0;
 
   const next = () => {
     setSubmitted(true);
@@ -111,6 +127,12 @@ export function OnboardingFlow() {
         phone: draft.phone.trim() || undefined,
         email: draft.email.trim() || undefined,
         legal_form: draft.legalForm ?? undefined,
+        // NÖV, KATEQORİYA, FİLİAL (S1): server məkanı və ilk filialı birlikdə yaradır.
+        vertical: draft.kind ?? 'beauty',
+        categories: draft.categories,
+        branch_label: draft.branchLabel.trim() || undefined,
+        latitude: draft.point?.lat,
+        longitude: draft.point?.lng,
       });
       venueId = Number(result?.venue_id ?? result?.id ?? 0);
       if (!venueId) throw new Error('registration returned no venue_id');
@@ -160,13 +182,13 @@ export function OnboardingFlow() {
         });
       });
     }
-    if (draft.categories.length) await attempt(() => venueApi.setCategories(venueId, draft.categories));
     // Məkan artıq var: yoxlamaya göndərmək alınmasa, doğrulama ekranından yenidən cəhd olunur.
     await verificationApi.submit(venueId).catch(() => null);
 
     if (failures) toast.warning(t('webSomeStepsFailed'), { duration: 8000 });
     else toast.success(t('verificationSubmittedHint'));
     setActive(venueId);
+    client.invalidateQueries({ queryKey: ['brands'] });
     await client.invalidateQueries({ queryKey: qk.venues });
     setBusy(false);
   };
@@ -182,11 +204,12 @@ export function OnboardingFlow() {
             <Image src="/images/logo.png" alt="" width={30} height={30} className="rounded-lg" />
             <span className="text-[15px] font-bold text-strong">ToFun Business</span>
           </div>
-          <Button variant="ghost" size="sm" icon={<LogOut className="size-4" />} onClick={logout}>
+          <Button variant="ghost" size="sm" icon={<LogOut className="size-4" />} onClick={() => setLogoutOpen(true)}>
             {t('logout')}
           </Button>
         </div>
       </header>
+      <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
 
       <main className="mx-auto max-w-3xl px-5 pt-8 pb-40">
         {step > 0 && (
@@ -290,7 +313,8 @@ export function OnboardingFlow() {
 
 function ProfileStep({ draft, set, submitted }: { draft: Draft; set: (p: Partial<Draft>) => void; submitted: boolean }) {
   const { t } = useI18n();
-  const globals = useQuery({ queryKey: qk.globalCategories, queryFn: globalCategoriesApi.list, staleTime: 10 * 60_000 });
+  const kinds = useKinds();
+  const kind = (kinds.data ?? []).find((k) => k.code === draft.kind) ?? null;
   const logoInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const logoUrl = useMemo(() => (draft.logo ? URL.createObjectURL(draft.logo.file) : null), [draft.logo]);
@@ -298,6 +322,22 @@ function ProfileStep({ draft, set, submitted }: { draft: Draft; set: (p: Partial
 
   return (
     <div className="space-y-5">
+      <Card className="p-5 sm:p-6">
+        <p className="text-[14px] font-semibold text-strong">{t('brWhatKind')}</p>
+        <p className="mt-0.5 mb-4 text-[12.5px] text-subtle">{t('brWhatKindHint')}</p>
+        {kinds.isLoading ? (
+          <Skeleton className="h-20" />
+        ) : (
+          <KindPicker
+            kinds={kinds.data ?? []}
+            value={draft.kind}
+            // Növ dəyişəndə kateqoriyalar başqa siyahıdandır — sıfırlanır.
+            onChange={(k) => set({ kind: k, categories: k === draft.kind ? draft.categories : [] })}
+          />
+        )}
+        {submitted && !draft.kind && <p className="mt-2 text-[12px] text-red">{t('brPickKind')}</p>}
+      </Card>
+
       <Card className="space-y-4 p-5 sm:p-6">
         <div className="flex items-center gap-4">
           <button
@@ -341,12 +381,6 @@ function ProfileStep({ draft, set, submitted }: { draft: Draft; set: (p: Partial
           rows={3}
           maxLength={2000}
         />
-        <Input
-          label={t('address')}
-          value={draft.address}
-          onChange={(e) => set({ address: e.target.value })}
-          error={submitted && draft.address.trim().length < 3 ? t('requiredField') : null}
-        />
         <div>
           <p className="mb-3 text-[12.5px] text-subtle">{t('venueContactHint')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -356,32 +390,46 @@ function ProfileStep({ draft, set, submitted }: { draft: Draft; set: (p: Partial
         </div>
       </Card>
 
-      <Card className="p-5 sm:p-6">
-        <p className="text-[14px] font-semibold text-strong">{t('webTofunCategories')}</p>
-        <p className="mt-0.5 mb-4 text-[12.5px] text-subtle">{t('webTofunCategoriesHint')}</p>
-        {globals.isLoading ? (
-          <Skeleton className="h-16" />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {(globals.data ?? []).map((c) => {
-              const on = draft.categories.includes(c.id);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => set({ categories: on ? draft.categories.filter((x) => x !== c.id) : [...draft.categories, c.id] })}
-                  className={cn(
-                    'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition',
-                    on ? 'border-inverse bg-inverse text-on-inverse' : 'border-border bg-card text-muted hover:text-strong',
-                  )}
-                >
-                  {on && <Check className="size-3.5" />}
-                  {c.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      {kind && (
+        <Card className="p-5 sm:p-6">
+          <p className="text-[14px] font-semibold text-strong">
+            {kind.code === 'restaurant' ? t('dnCuisines') : t('webTofunCategories')}
+          </p>
+          <p className="mt-0.5 mb-4 text-[12.5px] text-subtle">
+            {kind.code === 'restaurant' ? t('brCuisinesHint', { max: kind.max_categories ?? 6 }) : t('webTofunCategoriesHint')}
+          </p>
+          <CategoryPicker
+            kind={kind.code}
+            catalogue={kind.categories}
+            value={draft.categories}
+            onChange={(categories) => set({ categories })}
+            max={kind.max_categories}
+          />
+          {submitted && draft.categories.length === 0 && <p className="mt-2 text-[12px] text-red">{t('brPickCategory')}</p>}
+        </Card>
+      )}
+
+      <Card className="space-y-4 p-5 sm:p-6">
+        <div>
+          <p className="text-[14px] font-semibold text-strong">{t('brFirstBranch')}</p>
+          <p className="mt-0.5 text-[12.5px] text-subtle">{t('brFirstBranchHint')}</p>
+        </div>
+        <Input
+          label={t('brBranchLabel')}
+          optionalLabel={t('optional')}
+          value={draft.branchLabel}
+          onChange={(e) => set({ branchLabel: e.target.value })}
+          placeholder={t('brBranchLabelHint')}
+          maxLength={80}
+        />
+        <LocationField
+          address={draft.address}
+          onAddress={(address) => set({ address })}
+          point={draft.point}
+          onPoint={(point) => set({ point })}
+          error={submitted && draft.address.trim().length < 3 ? t('requiredField') : null}
+          pointError={submitted && !draft.point ? t('brPickPoint') : null}
+        />
       </Card>
 
       <Card className="p-5 sm:p-6">
@@ -484,12 +532,24 @@ function ReviewStep({
 }) {
   const { t } = useI18n();
   const docLabel = useDocLabel();
+  const kindLabel = useKindLabel();
+  const catLabel = useCategoryLabel();
+  const kinds = useKinds();
+  const catalogue = (kinds.data ?? []).find((k) => k.code === draft.kind)?.categories ?? [];
   return (
     <div className="space-y-4">
       <Card className="p-5">
         <ReviewHead title={t('profileAndLocation')} onEdit={() => goTo(0)} />
         <dl className="mt-3 grid gap-2 text-[13.5px]">
+          {draft.kind && <Row label={t('brKind')} value={kindLabel(draft.kind)} />}
           <Row label={t('name')} value={draft.name} />
+          {draft.categories.length > 0 && draft.kind && (
+            <Row
+              label={draft.kind === 'restaurant' ? t('dnCuisines') : t('webTofunCategories')}
+              value={draft.categories.map((c) => catLabel(draft.kind!, c, catalogue.find((x) => x.code === c)?.name)).join(', ')}
+            />
+          )}
+          {draft.branchLabel.trim() && <Row label={t('brBranchLabel')} value={draft.branchLabel.trim()} />}
           <Row label={t('address')} value={draft.address} />
           {draft.phone && <Row label={t('phone')} value={draft.phone} />}
           {draft.email && <Row label={t('email')} value={draft.email} />}

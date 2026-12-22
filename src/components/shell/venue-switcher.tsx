@@ -1,11 +1,13 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronsUpDown } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Building2, Check, ChevronsUpDown } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Avatar } from '@/components/ui/display';
-import { useActiveVenue } from '@/lib/hooks/venue';
+import { useAccess, useActiveVenue } from '@/lib/hooks/venue';
+import type { Venue } from '@/lib/types';
 import { useT } from '@/lib/i18n/provider';
 import { cn } from '@/lib/utils';
 import { useVenueStore } from '@/stores/venue';
@@ -15,9 +17,26 @@ export function VenueSwitcher({ compact }: { compact?: boolean }) {
   const client = useQueryClient();
   const { venue, venues } = useActiveVenue();
   const setActive = useVenueStore((s) => s.setActiveVenueId);
+  const { isOwner } = useAccess();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const several = venues.length > 1;
+  // Sahib bir filialla da açır — "Biznesim" oradadır.
+  const several = venues.length > 1 || isOwner;
+
+  // MƏKAN → FİLİAL: eyni məkanın filialları bir başlıq altında.
+  const groups = useMemo(() => {
+    const out: { key: string; title: string | null; items: Venue[] }[] = [];
+    for (const v of venues) {
+      const key = v.brand ? `b${v.brand.id}` : `v${v.id}`;
+      let g = out.find((x) => x.key === key);
+      if (!g) {
+        g = { key, title: v.brand && v.brand.branch_count > 1 ? v.brand.name : null, items: [] };
+        out.push(g);
+      }
+      g.items.push(v);
+    }
+    return out;
+  }, [venues]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,8 +86,16 @@ export function VenueSwitcher({ compact }: { compact?: boolean }) {
           <p className="px-2.5 pt-1.5 pb-2 text-[11.5px] font-medium tracking-wide text-subtle uppercase">
             {t('switchVenue')}
           </p>
-          {venues.map((item) => {
+          <div className="scrollbar-thin max-h-[60dvh] overflow-y-auto">
+          {groups.map((group) => (
+            <div key={group.key}>
+              {group.title && (
+                <p className="truncate px-2.5 pt-2 pb-1 text-[12px] font-semibold text-strong">{group.title}</p>
+              )}
+          {group.items.map((item) => {
             const active = item.id === venue.id;
+            const label = group.title && item.brand?.branch_label ? item.brand.branch_label : item.name;
+            const off = item.brand && (!item.brand.branch_active || !item.brand.is_active);
             return (
               <button
                 key={item.id}
@@ -89,15 +116,28 @@ export function VenueSwitcher({ compact }: { compact?: boolean }) {
               >
                 <Avatar src={item.logo_url} name={item.name} size={32} rounded="xl" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-medium text-strong">{item.name}</span>
+                  <span className="block truncate text-[13.5px] font-medium text-strong">{label}</span>
                   <span className="block truncate text-[12px] text-subtle">
-                    {item.access_level === 'staff' ? t('webStaffMember') : t('webOwner')}
+                    {off ? t('brBranchOff') : item.access_level === 'staff' ? t('webStaffMember') : t('webOwner')}
                   </span>
                 </span>
                 {active && <Check className="size-4 text-primary" />}
               </button>
             );
           })}
+            </div>
+          ))}
+          </div>
+          {isOwner && (
+            <Link
+              href="/business"
+              onClick={() => setOpen(false)}
+              className="mt-1 flex items-center gap-2.5 rounded-[10px] border-t border-divider px-2.5 pt-2.5 pb-2 text-[13px] font-semibold text-primary hover:bg-tile"
+            >
+              <Building2 className="size-4" />
+              {t('brMyBusiness')}
+            </Link>
+          )}
         </div>
       )}
     </div>

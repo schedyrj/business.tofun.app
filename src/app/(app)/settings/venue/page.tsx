@@ -5,6 +5,7 @@ import { Check, ImagePlus, Loader2, Star, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { LocationField, type GeoPoint } from '@/components/brand/map-picker';
 import { Page } from '@/components/shell/page';
 import { Button } from '@/components/ui/button';
 import { Card, ErrorState, Skeleton } from '@/components/ui/display';
@@ -56,8 +57,13 @@ function ProfileForm({ venue }: { venue: Venue }) {
   };
   const [form, setForm] = useState(initial);
   const [logo, setLogo] = useState<{ url: string | null; path: string | null | undefined }>({ url: venue.logo_url ?? null, path: undefined });
+  // XƏRİTƏDƏKİ YER (S1): müştəri filialı xəritədə buradan tapır.
+  const initialPoint: GeoPoint | null =
+    venue.latitude != null && venue.longitude != null ? { lat: Number(venue.latitude), lng: Number(venue.longitude) } : null;
+  const [point, setPoint] = useState<GeoPoint | null>(initialPoint);
+  const pointChanged = point !== null && (point.lat !== initialPoint?.lat || point.lng !== initialPoint?.lng);
 
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || logo.path !== undefined;
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || logo.path !== undefined || pointChanged;
 
   const save = useMutation({
     mutationFn: () =>
@@ -70,6 +76,7 @@ function ProfileForm({ venue }: { venue: Venue }) {
         address: form.address.trim() || null,
         is_active: form.is_active,
         ...(logo.path !== undefined ? { logo_url: logo.path } : {}),
+        ...(pointChanged && point ? { latitude: point.lat, longitude: point.lng } : {}),
       }),
     onSuccess: (data) => {
       toast.success(t('changesSaved'));
@@ -101,7 +108,12 @@ function ProfileForm({ venue }: { venue: Venue }) {
             <Input label={t('email')} type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} />
           </div>
           <div className="mt-4">
-            <Input label={t('address')} value={form.address} onChange={(e) => set({ address: e.target.value })} />
+            <LocationField
+              address={form.address}
+              onAddress={(address) => set({ address })}
+              point={point}
+              onPoint={setPoint}
+            />
           </div>
         </div>
         <div className="flex items-center justify-between gap-4 rounded-[12px] bg-tile px-4 py-3">

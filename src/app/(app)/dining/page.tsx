@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, LayoutGrid, Plus } from 'lucide-react';
+import { CalendarDays, Hourglass, LayoutGrid, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { ReservationRow } from '@/components/dining/reservation-row';
@@ -49,6 +49,9 @@ function Dashboard() {
       subtitle={weekdayDayMonth(new Date(), intl)}
       actions={
         <>
+          <ButtonLink href="/dining/waitlist" variant="outline" icon={<Hourglass className="size-4" />}>
+            {d?.waitlist ? t('dnWlCount', { count: d.waitlist }) : t('dnWaitlist')}
+          </ButtonLink>
           <ButtonLink href="/dining/floor" variant="outline" icon={<LayoutGrid className="size-4" />}>
             {t('dnNavFloor')}
           </ButtonLink>

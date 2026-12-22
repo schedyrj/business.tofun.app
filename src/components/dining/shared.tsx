@@ -68,6 +68,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   RESOURCE_GROUP_AREAS: 'dnErrGroupAreas',
   VERTICAL_MISMATCH: 'dnDisabled',
   VERTICAL_DISABLED: 'dnDisabled',
+  WAITLIST_STATE: 'dnErrWlState',
 };
 
 /** Restoran xətalarının mətni; tanınmayan kod — ümumi cümlə. */

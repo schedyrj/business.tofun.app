@@ -11,6 +11,15 @@ export const ACCESS_COOKIE = 'tf_at';
 export const REFRESH_COOKIE = 'tf_rt';
 export const SESSION_HINT_COOKIE = 'tf_session';
 
+/**
+ * "BU BRAUZERİ XATIRLA" — SMS kodu ilə girişdən sonra backend bu brauzer üçün
+ * 10 günlük token verir (`TrustedBrowserService`). O, YALNIZ httpOnly cookie-də
+ * durur və yalnız `/api/session/*` yollarına gedir: səhifənin JS-i onu görmür,
+ * proksiyə də düşmür. Normal çıxışda qalır, "Güvənli çıxış"da silinir.
+ */
+export const TRUST_COOKIE = 'tf_tb';
+const TRUST_PATH = '/api/session';
+
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
 
 export function apiRoot(): string {
@@ -77,6 +86,57 @@ export function writeTokens(res: NextResponse, req: NextRequest, tokens: Tokens)
 export function clearTokens(res: NextResponse) {
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE, SESSION_HINT_COOKIE]) {
     res.cookies.set(name, '', { path: '/', maxAge: 0 });
+  }
+}
+
+export type Trust = { token: string; expiresAt: number };
+
+/** Backend-in `data.trusted_browser`-i: `{ token, expires_at }`. */
+export function parseTrust(raw: unknown): Trust | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const t = raw as Record<string, unknown>;
+  const token = t.token;
+  const expiresAt = typeof t.expires_at === 'string' ? Date.parse(t.expires_at) : NaN;
+  if (typeof token !== 'string' || token.length < 32 || token.length > 128 || !Number.isFinite(expiresAt)) {
+    return null;
+  }
+  return { token, expiresAt };
+}
+
+export function readTrust(req: NextRequest): string | undefined {
+  return req.cookies.get(TRUST_COOKIE)?.value;
+}
+
+export function writeTrust(res: NextResponse, req: NextRequest, trust: Trust) {
+  const maxAge = Math.floor((trust.expiresAt - Date.now()) / 1000);
+  if (maxAge <= 0) return;
+  res.cookies.set(TRUST_COOKIE, trust.token, {
+    httpOnly: true,
+    secure: isSecure(req),
+    // Yalnız öz saytımızdan gələn sorğu — başqa saytdan göndərilən forma
+    // bu cookie-ni daşımır.
+    sameSite: 'strict',
+    path: TRUST_PATH,
+    maxAge,
+  });
+}
+
+export function clearTrust(res: NextResponse) {
+  res.cookies.set(TRUST_COOKIE, '', { path: TRUST_PATH, maxAge: 0 });
+}
+
+/**
+ * Brauzerin öz sorğusudurmu: `Origin` (və ya `Referer`) bizim hostdur.
+ * Sessiya yollarını başqa saytın göndərdiyi sorğulardan qoruyur.
+ */
+export function isSameOrigin(req: NextRequest): boolean {
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  const source = req.headers.get('origin') ?? req.headers.get('referer');
+  if (!host || !source) return false;
+  try {
+    return new URL(source).host === host;
+  } catch {
+    return false;
   }
 }
 

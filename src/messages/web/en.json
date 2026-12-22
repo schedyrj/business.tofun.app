@@ -140,5 +140,9 @@
  "webAcceptToContinue": "Accept the agreements",
  "webSelectChat": "Select a chat",
  "webSelectChatHint": "Open a conversation with a customer from the list.",
- "webLoadOlder": "Earlier messages"
+ "webLoadOlder": "Earlier messages",
+ "webLogoutNormal": "Log out",
+ "webLogoutNormalHint": "This browser is remembered for 10 days — you'll sign in with this number without an SMS code.",
+ "webLogoutSecure": "Secure log out",
+ "webLogoutSecureHint": "This browser is forgotten — the next sign-in asks for an SMS code. Choose this on a shared or someone else's computer."
 }

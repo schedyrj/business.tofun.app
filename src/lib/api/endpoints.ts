@@ -109,8 +109,37 @@ export const authApi = {
     api.post<unknown>('/password/change', { current_password: current, new_password: password }),
 };
 
-export async function logout() {
-  await fetch('/api/session/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
+/**
+ * Çıxış. `forgetBrowser` — "Güvənli çıxış": bu brauzer unudulur, növbəti
+ * girişdə SMS kodu istənir. Adi çıxışda brauzer 10 günə qədər yadda qalır.
+ */
+export async function logout(options?: { forgetBrowser?: boolean }) {
+  await fetch('/api/session/logout', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ forget_browser: options?.forgetBrowser === true }),
+  }).catch(() => null);
+}
+
+/**
+ * "Bu brauzeri xatırla" ilə giriş — SMS kodu olmadan. `true`: sessiya
+ * cookie-ləri yazılıb, ana səhifəyə keçmək olar. `false`: adi SMS kodu.
+ * Token heç vaxt JS-ə düşmür (httpOnly cookie, `/api/session/trusted`).
+ */
+export async function trustedLogin(phone: string, deviceId: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/session/trusted', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, device_id: deviceId }),
+    });
+    const json = (await res.json().catch(() => null)) as { data?: { trusted?: boolean } } | null;
+    return res.ok && json?.data?.trusted === true;
+  } catch {
+    return false;
+  }
 }
 
 // ── Profile ─────────────────────────────────────────────────
@@ -249,6 +278,8 @@ export type StaffPayload = {
   employment_type?: string | null;
   is_active?: boolean;
   service_ids?: number[];
+  /** Bir neçə filiala birdən (yalnız sahib, S2). */
+  branch_venue_ids?: number[];
 };
 
 export const staffApi = {
@@ -359,6 +390,12 @@ export type RegistrationPayload = {
   legal_form?: string;
   latitude?: number;
   longitude?: number;
+  /** Növ (S1): `beauty` | `restaurant`. Yoxdursa — gözəllik salonu, əvvəlki kimi. */
+  vertical?: 'beauty' | 'restaurant';
+  /** Gözəllik — ToFun kateqoriya id-ləri (sətir), restoran — mətbəx kodları. */
+  categories?: string[];
+  /** Filialın qısa adı: "Nərimanov". */
+  branch_label?: string;
 };
 
 export const verificationApi = {

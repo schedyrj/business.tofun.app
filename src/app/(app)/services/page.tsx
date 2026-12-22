@@ -7,12 +7,13 @@ import { toast } from 'sonner';
 
 import { CategoryModal, ServiceModal } from '@/components/services/service-modals';
 import { Page } from '@/components/shell/page';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, EmptyState, ErrorState, Pill, Segmented, Skeleton } from '@/components/ui/display';
 import { SearchInput } from '@/components/ui/field';
 import { useConfirm } from '@/components/ui/modal';
 import { catalogApi } from '@/lib/api/endpoints';
 import { money } from '@/lib/format';
+import { useActiveBrand } from '@/lib/hooks/brands';
 import { useErrorMessage } from '@/lib/hooks/use-error';
 import { qk, useVenueId } from '@/lib/hooks/venue';
 import { useI18n } from '@/lib/i18n/provider';
@@ -49,6 +50,8 @@ export default function ServicesPage() {
   }, [services.data]);
 
   const filtering = !!search.trim() || categoryId !== 'all' || tab === 'inactive';
+  // Bir neçə filial varsa (S2): xidməti hamısına birdən vermək "Biznesim"-dədir.
+  const { brand, several } = useActiveBrand();
 
   const openService = (service: Service | null) => {
     setEditing(service);
@@ -78,6 +81,14 @@ export default function ServicesPage() {
         </>
       }
     >
+      {several && brand && (
+        <div className="mb-5 flex flex-col gap-3 rounded-[14px] bg-info-soft px-4 py-3 text-on-info-soft sm:flex-row sm:items-center">
+          <p className="flex-1 text-[13px]">{t('brServicesBranchNote')}</p>
+          <ButtonLink href={`/business/${brand.id}`} size="sm" variant="outline">
+            {t('brAllBranchesServices')}
+          </ButtonLink>
+        </div>
+      )}
       <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside>
           <Card className="p-2 lg:sticky lg:top-6">

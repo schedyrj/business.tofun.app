@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { BranchPicker } from '@/components/brand/pickers';
 import { Page } from '@/components/shell/page';
 import { ServicePicker, StaffProfileFields, draftErrors, emptyDraft, type StaffDraft } from '@/components/staff/staff-form';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { Card } from '@/components/ui/display';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { staffApi } from '@/lib/api/endpoints';
 import { formatPhone } from '@/lib/format';
+import { useActiveBrand } from '@/lib/hooks/brands';
 import { useErrorMessage } from '@/lib/hooks/use-error';
 import { qk, useVenueId } from '@/lib/hooks/venue';
 import { useI18n } from '@/lib/i18n/provider';
@@ -42,6 +44,9 @@ export default function NewStaffPage() {
 
   const [draft, setDraft] = useState<StaffDraft>(emptyDraft);
   const [services, setServices] = useState<number[]>([]);
+  // BİR NEÇƏ FİLİAL (S2): hazırkı filial həmişə seçilidir, digərləri könüllü.
+  const { brand, branches, several } = useActiveBrand();
+  const [branchIds, setBranchIds] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -119,8 +124,12 @@ export default function NewStaffPage() {
         service_ids: services,
         is_active: true,
         ...(draft.roleId != null ? { venue_role_id: draft.roleId } : {}),
+        ...(several && branchIds.some((id) => id !== venueId)
+          ? { branch_venue_ids: Array.from(new Set([venueId, ...branchIds])) }
+          : {}),
       });
       client.invalidateQueries({ queryKey: qk.staff(venueId) });
+      if (brand) client.invalidateQueries({ queryKey: ['brand-people', brand.id] });
       toast.success(t('staffCreated'));
       router.replace(`/staff/${staff.id}`);
     } catch (error) {
@@ -215,6 +224,18 @@ export default function NewStaffPage() {
           <Card className="p-5 sm:p-6">
             <StaffProfileFields draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} submitted={submitted} />
           </Card>
+          {several && (
+            <Card className="p-5 sm:p-6">
+              <p className="text-[15px] font-semibold text-strong">{t('brStaffBranches')}</p>
+              <p className="mt-0.5 mb-3 text-[12.5px] text-subtle">{t('brNewStaffBranchesHint')}</p>
+              <BranchPicker
+                branches={branches}
+                value={Array.from(new Set([venueId, ...branchIds]))}
+                onChange={setBranchIds}
+                locked={[venueId]}
+              />
+            </Card>
+          )}
           <Card className="p-5 sm:p-6">
             <p className="mb-3 text-[15px] font-semibold text-strong">{t('services')}</p>
             <ServicePicker value={services} onChange={setServices} />

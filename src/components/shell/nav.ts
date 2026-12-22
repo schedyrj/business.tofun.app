@@ -1,6 +1,10 @@
 import {
   Bell,
+  BookOpen,
+  Building2,
+  ChartColumn,
   Gift,
+  Hourglass,
   LifeBuoy,
   MessagesSquare,
   CalendarDays,
@@ -42,6 +46,8 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
+  // MƏKAN → FİLİAL (S3): məkanlar, filiallar, filiallar arası işçi və xidmət.
+  { href: '/business', label: 'brMyBusiness', icon: Building2, gate: 'owner' },
   { href: '/notifications', label: 'notifications', icon: Bell, badge: 'unread' },
   { href: '/reviews', label: 'reviews', icon: Star, permission: 'settings.manage' },
   { href: '/payments', label: 'payments', icon: CreditCard, permission: 'payments.manage' },
@@ -69,10 +75,26 @@ const DINING_PANEL: NavItem = { href: '/dining', label: 'dnNavPanel', icon: Layo
 const DINING_BOOK: NavItem = { href: '/dining/book', label: 'dnNavBook', icon: NotebookTabs, permission: 'calendar.manage' };
 const DINING_FLOOR: NavItem = { href: '/dining/floor', label: 'dnNavFloor', icon: UtensilsCrossed, permission: 'calendar.manage' };
 
+// Menyu (S6) — məcburi deyil; zaldakı işçi "bitib" qeyd edə bilər.
+const DINING_MENU: NavItem = { href: '/dining/menu', label: 'dnMenu', icon: BookOpen, permission: 'calendar.manage' };
+
+// Hesabat (S7) — gün / həftə / ay / il.
+const DINING_REPORT: NavItem = { href: '/dining/report', label: 'dnReport', icon: ChartColumn, permission: 'calendar.manage' };
+
+// Rəylər (S8) — masadan sonra qonaq yazır, restoran cavab verir.
+// Gözləmə siyahısı (S9) — qapıdakı növbə və tətbiqdən yazılanlar.
+const DINING_WAITLIST: NavItem = { href: '/dining/waitlist', label: 'dnWaitlist', icon: Hourglass, permission: 'calendar.manage' };
+
+const DINING_REVIEWS: NavItem = { href: '/dining/reviews', label: 'reviews', icon: Star, permission: 'calendar.manage' };
+
 export const RESTAURANT_PRIMARY_NAV: NavItem[] = [
   DINING_PANEL,
   DINING_BOOK,
   DINING_FLOOR,
+  DINING_WAITLIST,
+  DINING_MENU,
+  DINING_REPORT,
+  DINING_REVIEWS,
   MESSAGES_NAV,
   { href: '/staff', label: 'navStaff', icon: Users, permission: 'staff.manage' },
 ];

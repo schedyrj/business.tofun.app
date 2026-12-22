@@ -140,5 +140,9 @@
  "webAcceptToContinue": "Sözleşmeleri kabul edin",
  "webSelectChat": "Bir sohbet seçin",
  "webSelectChatHint": "Listeden bir müşteriyle yazışmayı açın.",
- "webLoadOlder": "Önceki mesajlar"
+ "webLoadOlder": "Önceki mesajlar",
+ "webLogoutNormal": "Çıkış yap",
+ "webLogoutNormalHint": "Bu tarayıcı 10 gün hatırlanır — bu numarayla SMS kodu olmadan giriş yaparsınız.",
+ "webLogoutSecure": "Güvenli çıkış",
+ "webLogoutSecureHint": "Tarayıcı unutulur — bir sonraki girişte SMS kodu istenir. Ortak veya başkasının bilgisayarında bunu seçin."
 }

@@ -14,10 +14,14 @@ export const dqk = {
   floor: (id: number) => ['dining-floor', id] as const,
   dashboard: (id: number, date: string) => ['dining-dashboard', id, date] as const,
   availability: (id: number, key: string) => ['dining-availability', id, key] as const,
+  menu: (id: number) => ['dining-menu', id] as const,
+  report: (id: number, period: string, date: string) => ['dining-report', id, period, date] as const,
+  reviews: (id: number, key: string) => ['dining-reviews', id, key] as const,
+  waitlist: (id: number, date: string) => ['dining-waitlist', id, date] as const,
 };
 
 /** Hamısı birlikdə yenilənir: bir masa hərəkəti dəftəri, zalı və paneli dəyişir. */
-export const DINING_LIVE_KEYS = ['dining-book', 'dining-floor', 'dining-dashboard', 'dining-availability'] as const;
+export const DINING_LIVE_KEYS = ['dining-book', 'dining-floor', 'dining-dashboard', 'dining-availability', 'dining-waitlist'] as const;
 
 /**
  * Məkan restorandırmı? Server deyir (`platform.venue_vertical`; sətir yoxdursa

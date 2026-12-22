@@ -3,6 +3,8 @@
  * Mobil tətbiqin `lib/models/**` siniflərinin TypeScript qarşılığıdır.
  */
 
+import type { VenueBrand } from './api/brands';
+
 export type Locale = 'az' | 'en' | 'ru' | 'tr';
 
 // ── Auth ────────────────────────────────────────────────────
@@ -113,6 +115,8 @@ export type Venue = {
   access_level?: AccessLevel;
   permissions?: VenuePermission[];
   working_hours?: WorkingHour[];
+  /** Məkan və filial (S1) — köhnə server göndərmirsə yoxdur. */
+  brand?: VenueBrand | null;
 };
 
 export type GlobalCategory = { id: number; name: string; icon_key?: string | null };
@@ -412,6 +416,9 @@ export type Staff = {
   today_start_minutes?: number | null;
   today_end_minutes?: number | null;
   venue_role_id?: number | null;
+  /** Eyni adam başqa filiallarda da işləyə bilər (S2). */
+  person_id?: number | null;
+  branch_venue_ids?: number[];
 };
 
 export type StaffPerformance = {
@@ -635,7 +642,8 @@ export type MediaCollection =
   | 'venue_photo'
   | 'service_photo'
   | 'staff_photo'
-  | 'business_document';
+  | 'business_document'
+  | 'menu_photo';
 
 export type VenuePhoto = {
   id: number;

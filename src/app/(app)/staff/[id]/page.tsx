@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { StaffBranchesCard } from '@/components/brand/staff-branches';
 import { Page } from '@/components/shell/page';
 import { AccessPill, LEAVE_TYPES, StaffStatusPill, staffName } from '@/components/staff/shared';
 import { ServicePicker, StaffProfileFields, draftErrors, type StaffDraft } from '@/components/staff/staff-form';
@@ -312,6 +313,7 @@ function ProfileTab({ staff }: { staff: Staff }) {
   });
 
   return (
+    <div className="space-y-4">
     <Card className="p-5 sm:p-6">
       <StaffProfileFields draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} submitted={submitted} />
       <div className="mt-4 flex items-center justify-between rounded-[12px] bg-tile px-4 py-3">
@@ -330,6 +332,8 @@ function ProfileTab({ staff }: { staff: Staff }) {
         </Button>
       </div>
     </Card>
+    <StaffBranchesCard staff={staff} />
+    </div>
   );
 }
 

@@ -31,8 +31,8 @@ export function useLogout() {
   const router = useRouter();
   const setVenue = useVenueStore((s) => s.setActiveVenueId);
 
-  return useCallback(async () => {
-    await logoutRequest();
+  return useCallback(async (options?: { forgetBrowser?: boolean }) => {
+    await logoutRequest(options);
     setVenue(null);
     client.clear();
     router.replace('/login');

@@ -4,13 +4,14 @@ import { Bell, LogOut, Menu } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { Avatar, ErrorState } from '@/components/ui/display';
-import { ConfirmProvider, useConfirm } from '@/components/ui/modal';
+import { LogoutDialog } from '@/components/auth/logout-dialog';
+import { ConfirmProvider } from '@/components/ui/modal';
 import { onSessionEnded } from '@/lib/api/client';
-import { useLogout, useProfile, useUnreadCount } from '@/lib/hooks/session';
+import { useProfile, useUnreadCount } from '@/lib/hooks/session';
 import { useVertical } from '@/lib/hooks/dining';
 import { useAccess, useActiveVenue, useInviteEarn } from '@/lib/hooks/venue';
 import { useT } from '@/lib/i18n/provider';
@@ -106,22 +107,14 @@ export function useVisible(items: NavItem[]) {
 function Sidebar() {
   const t = useT();
   const pathname = usePathname();
-  const confirm = useConfirm();
-  const logout = useLogout();
   const profile = useProfile();
   const unread = useUnreadCount();
   const { isRestaurant } = useVertical();
   const primary = useVisible(isRestaurant ? RESTAURANT_PRIMARY_NAV : PRIMARY_NAV);
   const secondary = useVisible(SECONDARY_NAV);
 
-  const askLogout = async () => {
-    const ok = await confirm({
-      title: t('logoutConfirmTitle'),
-      message: t('logoutConfirmBody'),
-      confirmLabel: t('logout'),
-    });
-    if (ok) await logout();
-  };
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const askLogout = () => setLogoutOpen(true);
 
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col border-r border-divider bg-card lg:flex">
@@ -168,6 +161,7 @@ function Sidebar() {
           </button>
         </div>
       </div>
+      <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </aside>
   );
 }

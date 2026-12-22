@@ -9,7 +9,7 @@ import { AuthHeader } from '@/components/auth/auth-header';
 import { SocialButtons } from '@/components/auth/social-buttons';
 import { Button } from '@/components/ui/button';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { authApi } from '@/lib/api/endpoints';
+import { authApi, trustedLogin } from '@/lib/api/endpoints';
 import { useErrorMessage } from '@/lib/hooks/use-error';
 import { useT } from '@/lib/i18n/provider';
 import { getDeviceId } from '@/lib/utils';
@@ -37,6 +37,15 @@ function LoginForm() {
     setLoading(true);
     try {
       const full = `+994${phone}`;
+
+      // "BU BRAUZERİ XATIRLA": bu nömrə bu brauzerdə son 10 gündə kodla
+      // təsdiqlənibsə SMS göndərilmir. Qeydiyyat və sosial giriş axınında yox.
+      if (!signupSessionKey && !socialSessionId && (await trustedLogin(full, getDeviceId()))) {
+        const next = params.get('next');
+        window.location.assign(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
+        return;
+      }
+
       const result = await authApi.startOtp(
         full,
         getDeviceId(),

@@ -242,6 +242,8 @@ export type DiningDashboard = {
   peak_at: string | null;
   requests: Reservation[];
   next_arrivals: Reservation[];
+  /** S9 — bu gün növbədə olanlar (köhnə serverdə yoxdur). */
+  waitlist?: number;
 };
 
 export type NewReservation = {
@@ -280,4 +282,218 @@ export const diningApi = {
   cancel: (venueId: number, id: number) => api.post<Reservation>(`${din(venueId)}/reservations/${id}/cancel`, {}),
   changeUnits: (venueId: number, id: number, unitIds: number[]) =>
     api.put<Reservation>(`${din(venueId)}/reservations/${id}/units`, { unit_ids: unitIds }),
+};
+
+// ── Menyu (S6) — məcburi deyil, susmaqla söndürülüb ───────────
+
+export type MenuItem = {
+  id: number;
+  section_id: number;
+  name: string;
+  description: string | null;
+  price: number | null;
+  currency: string;
+  photo_url: string | null;
+  tags: string[];
+  is_available: boolean;
+  is_active: boolean;
+};
+
+export type MenuSection = {
+  id: number;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  items: MenuItem[];
+};
+
+export type DiningMenu = { venue_id: number; enabled: boolean; tags: string[]; sections: MenuSection[] };
+
+export type MenuItemPayload = {
+  section_id?: number;
+  name?: string;
+  description?: string | null;
+  price?: number | null;
+  photo_url?: string | null;
+  tags?: string[];
+  is_available?: boolean;
+  is_active?: boolean;
+};
+
+export const menuApi = {
+  get: (venueId: number) => api.get<DiningMenu>(`${din(venueId)}/menu`),
+  setEnabled: (venueId: number, enabled: boolean) => api.put<DiningMenu>(`${din(venueId)}/menu/settings`, { enabled }),
+  addSection: (venueId: number, body: { name: string; description?: string | null }) =>
+    api.post<DiningMenu>(`${din(venueId)}/menu/sections`, body),
+  updateSection: (venueId: number, id: number, body: { name?: string; description?: string | null; is_active?: boolean }) =>
+    api.put<DiningMenu>(`${din(venueId)}/menu/sections/${id}`, body),
+  deleteSection: (venueId: number, id: number) => api.delete<DiningMenu>(`${din(venueId)}/menu/sections/${id}`),
+  orderSections: (venueId: number, ids: number[]) => api.put<DiningMenu>(`${din(venueId)}/menu/sections/order`, { ids }),
+  orderItems: (venueId: number, sectionId: number, ids: number[]) =>
+    api.put<DiningMenu>(`${din(venueId)}/menu/sections/${sectionId}/order`, { ids }),
+  addItem: (venueId: number, body: MenuItemPayload) => api.post<DiningMenu>(`${din(venueId)}/menu/items`, body),
+  updateItem: (venueId: number, id: number, body: MenuItemPayload) => api.put<DiningMenu>(`${din(venueId)}/menu/items/${id}`, body),
+  setAvailable: (venueId: number, id: number, available: boolean) =>
+    api.patch<DiningMenu>(`${din(venueId)}/menu/items/${id}/availability`, { is_available: available }),
+  deleteItem: (venueId: number, id: number) => api.delete<DiningMenu>(`${din(venueId)}/menu/items/${id}`),
+  copy: (venueId: number, venueIds: number[]) => api.post<{ copied_to: number[] }>(`${din(venueId)}/menu/copy`, { venue_ids: venueIds }),
+};
+
+// ── Hesabat (S7) ────────────────────────────────────────────
+
+export type ReportPeriod = 'day' | 'week' | 'month' | 'year';
+
+/** Hər iki dövr üçün eyni rəqəmlər. "reservations" — dayanan rezervlər (təsdiq, oturub, tamamlandı, gəlmədi). */
+export type ReportTotals = {
+  reservations: number;
+  guests: number;
+  covers_booked: number;
+  came: number;
+  upcoming: number;
+  requests_open: number;
+  no_shows: number;
+  cancelled: number;
+  cancelled_by_customer: number;
+  cancelled_by_venue: number;
+  declined: number;
+  request_expired: number;
+  walk_ins: number;
+  no_show_rate: number;
+  cancel_rate: number;
+  avg_party: number;
+  avg_lead_hours: number | null;
+};
+
+export type DiningReport = {
+  period: ReportPeriod;
+  from: string;
+  to: string;
+  previous: ReportTotals & { from: string; to: string };
+  totals: ReportTotals & {
+    unique_guests: number;
+    returning_guests: number;
+    new_guests: number;
+    avg_stay_minutes: number | null;
+  };
+  bucket: 'hour' | 'day' | 'month';
+  series: { key: string; reservations: number; guests: number; no_shows: number; cancelled: number }[];
+  hours: { hour: number; reservations: number; covers: number }[];
+  weekdays: { weekday: number; reservations: number; covers: number }[];
+  sources: { source: 'app' | 'link' | 'phone' | 'walk_in'; reservations: number; covers: number; no_shows: number }[];
+  areas: { id: number; name: string; reservations: number; covers: number }[];
+  tables: { id: number; label: string; reservations: number; covers: number }[];
+  party_sizes: { band: string; reservations: number }[];
+  occasions: { occasion: string; reservations: number }[];
+  requests: { total: number; accepted: number; declined: number; expired: number; open: number };
+  top_guests: { name: string | null; visits: number; covers: number }[];
+  branches: { venue_id: number; name: string; is_current: boolean; reservations: number; guests: number; no_show_rate: number }[];
+};
+
+export const reportApi = {
+  get: (venueId: number, period: ReportPeriod, date: string) =>
+    api.get<DiningReport>(`${din(venueId)}/report`, { period, date }),
+};
+
+// ── Rəylər (S8) ─────────────────────────────────────────────
+
+export type DiningReviewReport = { id: number; review_id: number; reason: string; status: 'pending' | 'reviewed'; reported_at: string | null };
+
+export type DiningReview = {
+  id: number;
+  code: string;
+  rating: number;
+  food: number | null;
+  service: number | null;
+  ambience: number | null;
+  comment: string | null;
+  is_anonymous: boolean;
+  author: { name: string | null; photo_url: string | null } | null;
+  covers: number;
+  visit_at: string;
+  created_at: string | null;
+  reply: string | null;
+  replied_at: string | null;
+  hidden: boolean;
+  report: DiningReviewReport | null;
+};
+
+export type DiningReviewSummary = {
+  average: number;
+  count: number;
+  food: number | null;
+  service: number | null;
+  ambience: number | null;
+  unreplied: number;
+  distribution: Record<string, number>;
+};
+
+export type DiningReviewPage = {
+  summary: DiningReviewSummary;
+  items: DiningReview[];
+  meta: { page: number; per_page: number; total: number };
+};
+
+export const diningReviewApi = {
+  list: (venueId: number, q: { rating?: number | null; replied?: boolean | null; page?: number }) =>
+    api.get<DiningReviewPage>(`${din(venueId)}/reviews`, {
+      rating: q.rating ?? undefined,
+      replied: q.replied == null ? undefined : q.replied ? 1 : 0,
+      page: q.page,
+    }),
+  reply: (venueId: number, id: number, text: string) => api.put<DiningReview>(`${din(venueId)}/reviews/${id}/reply`, { text }),
+  deleteReply: (venueId: number, id: number) => api.delete<DiningReview>(`${din(venueId)}/reviews/${id}/reply`),
+  report: (venueId: number, id: number, body: { reason: string; note?: string }) =>
+    api.post<DiningReviewReport>(`${din(venueId)}/reviews/${id}/report`, body),
+};
+
+// ── Gözləmə siyahısı (S9) ───────────────────────────────────
+
+export type WaitlistEntry = {
+  id: number;
+  kind: 'door' | 'online';
+  status: 'waiting' | 'offered' | 'notified' | 'booked' | 'seated' | 'expired' | 'cancelled' | 'removed';
+  name: string | null;
+  phone: string | null;
+  has_app: boolean;
+  covers: number;
+  area: { id: number; name: string } | null;
+  date: string;
+  time_from: string | null;
+  time_to: string | null;
+  quoted_minutes: number | null;
+  waited_minutes: number;
+  note: string | null;
+  offer_starts_at: string | null;
+  offered_at: string | null;
+  notified_at: string | null;
+  appointment_id: number | null;
+  closed_reason: string | null;
+  created_at: string | null;
+};
+
+export type WaitlistDay = {
+  date: string;
+  door: WaitlistEntry[];
+  online: WaitlistEntry[];
+  stats: { waiting: number; seated_today: number; removed_today: number; avg_wait_minutes: number | null };
+};
+
+export type NewDoorEntry = {
+  guest_first_name: string;
+  guest_last_name: string;
+  guest_phone: string;
+  covers: number;
+  area_id?: number | null;
+  quoted_minutes?: number | null;
+  note?: string | null;
+};
+
+export const waitlistApi = {
+  day: (venueId: number, date: string) => api.get<WaitlistDay>(`${din(venueId)}/waitlist`, { date }),
+  add: (venueId: number, body: NewDoorEntry) => api.post<WaitlistEntry>(`${din(venueId)}/waitlist`, body),
+  notify: (venueId: number, id: number) => api.post<WaitlistEntry>(`${din(venueId)}/waitlist/${id}/notify`),
+  seat: (venueId: number, id: number, unitIds?: number[] | null) =>
+    api.post<{ entry: WaitlistEntry; reservation: Reservation }>(`${din(venueId)}/waitlist/${id}/seat`, unitIds?.length ? { unit_ids: unitIds } : {}),
+  remove: (venueId: number, id: number, reason: 'left' | 'no_show' | 'other') =>
+    api.post<WaitlistEntry>(`${din(venueId)}/waitlist/${id}/remove`, { reason }),
 };
