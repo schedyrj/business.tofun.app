@@ -18,6 +18,7 @@ export const dqk = {
   report: (id: number, period: string, date: string) => ['dining-report', id, period, date] as const,
   reviews: (id: number, key: string) => ['dining-reviews', id, key] as const,
   waitlist: (id: number, date: string) => ['dining-waitlist', id, date] as const,
+  dayRules: (id: number) => ['dining-day-rules', id] as const,
 };
 
 /** Hamısı birlikdə yenilənir: bir masa hərəkəti dəftəri, zalı və paneli dəyişir. */

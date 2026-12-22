@@ -5,6 +5,7 @@ import { Copy, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { DayRulesTab } from '@/components/dining/day-rules';
 import { RestaurantOnly } from '@/components/dining/restaurant-only';
 import { useDiningError, useRefreshDining } from '@/components/dining/shared';
 import { NumberStepper, SaveButton, SettingRow, SettingsCard } from '@/components/settings/settings-form';
@@ -28,9 +29,9 @@ import { useVenueId } from '@/lib/hooks/venue';
 import { useI18n, type MessageKey } from '@/lib/i18n/provider';
 import { cn } from '@/lib/utils';
 
-type Tab = 'profile' | 'rules' | 'shifts' | 'days';
+type Tab = 'profile' | 'rules' | 'shifts' | 'days' | 'prices';
 
-/** Restoran parametrləri: profil, qaydalar, həftəlik növbələr, xüsusi günlər. */
+/** Restoran parametrləri: profil, qaydalar, həftəlik növbələr, xüsusi günlər, qiymət və depozit. */
 export default function DiningSettingsPage() {
   return (
     <RestaurantOnly>
@@ -60,12 +61,14 @@ function Settings() {
           { value: 'rules', label: t('dnRules') },
           { value: 'shifts', label: t('dnShifts') },
           { value: 'days', label: t('dnSpecialDays') },
+          { value: 'prices', label: t('dnPricesTab') },
         ]}
       />
       {tab === 'profile' && <ProfileTab query={settings} />}
       {tab === 'rules' && <RulesTab query={settings} />}
       {tab === 'shifts' && <ShiftsTab />}
       {tab === 'days' && <SpecialDaysTab />}
+      {tab === 'prices' && <DayRulesTab />}
     </Page>
   );
 }

@@ -187,9 +187,22 @@ export type Reservation = {
   request_expires_at: string | null;
   seated_at: string | null;
   reschedule_count: number;
+  /** Xüsusi günün depoziti — restoranda alınır (köhnə serverdə yoxdur). */
+  deposit?: { amount: number; paid: boolean; paid_at: string | null } | null;
 };
 
 export type Slot = { starts_at: string; available: boolean };
+
+/** Boş vaxt yoxdursa NİYƏ (köhnə serverdə yoxdur). */
+export type AvailabilityReason = 'out_of_range' | 'no_hours' | 'closed' | 'past' | 'no_tables' | 'no_fit' | 'full';
+
+/** Həmin günün xüsusi qaydası — ad, qeyd, menyu qiyməti, depozit. */
+export type DayRuleInfo = {
+  names: string[];
+  notes: string[];
+  menu: { percent: number | null; special_prices: boolean } | null;
+  deposit: { mode: DepositMode; amount: number; all_tables: boolean } | null;
+};
 
 export type Availability = {
   date: string;
@@ -198,6 +211,8 @@ export type Availability = {
   stay_minutes: number;
   is_request: boolean;
   shifts: { name: string; starts_at: string; ends_at: string; slots: Slot[] }[];
+  reason?: AvailabilityReason | null;
+  day_rule?: DayRuleInfo | null;
 };
 
 export type FloorUnitState = 'free' | 'upcoming' | 'due' | 'late' | 'seated';
@@ -282,6 +297,42 @@ export const diningApi = {
   cancel: (venueId: number, id: number) => api.post<Reservation>(`${din(venueId)}/reservations/${id}/cancel`, {}),
   changeUnits: (venueId: number, id: number, unitIds: number[]) =>
     api.put<Reservation>(`${din(venueId)}/reservations/${id}/units`, { unit_ids: unitIds }),
+  /** Depozit restoranda alındı / geri. */
+  depositPaid: (venueId: number, id: number, paid: boolean) =>
+    api.put<Reservation>(`${din(venueId)}/reservations/${id}/deposit`, { paid }),
+};
+
+// ── Xüsusi günlər: menyu qiyməti və depozit ───────────────────
+
+export type DepositMode = 'per_person' | 'per_table';
+
+export type DayRule = {
+  id: number;
+  name: string;
+  note: string | null;
+  is_active: boolean;
+  /** 0 = bazar … 6 = şənbə. */
+  weekdays: number[];
+  /** `Y-m-d`. */
+  dates: string[];
+  valid_from: string | null;
+  valid_to: string | null;
+  menu_percent: number | null;
+  items: { item_id: number; price: number }[];
+  deposit_mode: DepositMode | null;
+  deposit_amount: number | null;
+  /** Boş — bütün masalar. */
+  deposit_unit_ids: number[];
+};
+
+export type DayRuleInput = Omit<DayRule, 'id'>;
+
+export const dayRuleApi = {
+  list: (venueId: number) => api.get<{ rules: DayRule[] }>(`${din(venueId)}/day-rules`),
+  create: (venueId: number, body: DayRuleInput) => api.post<{ rules: DayRule[] }>(`${din(venueId)}/day-rules`, body),
+  update: (venueId: number, id: number, body: DayRuleInput) =>
+    api.put<{ rules: DayRule[] }>(`${din(venueId)}/day-rules/${id}`, body),
+  remove: (venueId: number, id: number) => api.delete<{ rules: DayRule[] }>(`${din(venueId)}/day-rules/${id}`),
 };
 
 // ── Menyu (S6) — məcburi deyil, susmaqla söndürülüb ───────────

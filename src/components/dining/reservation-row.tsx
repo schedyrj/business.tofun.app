@@ -1,13 +1,13 @@
 'use client';
 
-import { Armchair, Clock, Phone, Users } from 'lucide-react';
+import { Armchair, Banknote, Clock, Phone, Users } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import type { Reservation } from '@/lib/api/dining';
 import { useT } from '@/lib/i18n/provider';
 import { cn } from '@/lib/utils';
 
-import { OCCASION_LABEL, SOURCE_LABEL, StatePill, hhmm, minutesLeft, useReservationMove } from './shared';
+import { OCCASION_LABEL, SOURCE_LABEL, StatePill, amountText, hhmm, minutesLeft, useDepositPaid, useReservationMove } from './shared';
 
 /**
  * Dəftərin bir sətri: saat, qonaq, nəfər, masa, vəziyyət və o vəziyyətdə
@@ -24,7 +24,9 @@ export function ReservationRow({
 }) {
   const t = useT();
   const { run, pending } = useReservationMove();
-  const busy = pending?.id === r.id;
+  const deposit = useDepositPaid();
+  const busy = pending?.id === r.id || (deposit.isPending && deposit.variables?.id === r.id);
+  const alive = ['request', 'confirmed', 'seated'].includes(r.state);
   const left = r.state === 'request' ? minutesLeft(r.request_expires_at) : null;
 
   return (
@@ -57,6 +59,12 @@ export function ReservationRow({
             <span>{t(SOURCE_LABEL[r.source])}</span>
             {r.occasion && OCCASION_LABEL[r.occasion] && <span>{t(OCCASION_LABEL[r.occasion])}</span>}
             <span className="text-faint">{r.code}</span>
+            {r.deposit && (
+              <span className={cn('inline-flex items-center gap-1 font-medium', r.deposit.paid ? 'text-trend-up' : 'text-orange')}>
+                <Banknote className="size-3.5" />
+                {t('dnDepositDue', { amount: amountText(r.deposit.amount) })} · {t(r.deposit.paid ? 'dnDepositPaid' : 'dnDepositNotPaid')}
+              </span>
+            )}
           </div>
           {!compact && r.note && <p className="mt-1.5 text-[12.5px] text-subtle">{r.note}</p>}
           {left != null && (
@@ -93,6 +101,16 @@ export function ReservationRow({
         {r.state === 'seated' && (
           <Button size="sm" variant="inverse" onClick={() => run('complete', r.id)} disabled={busy}>
             {t('dnComplete')}
+          </Button>
+        )}
+        {r.deposit && alive && !r.deposit.paid && (
+          <Button size="sm" variant="outline" onClick={() => deposit.mutate({ id: r.id, paid: true })} disabled={busy}>
+            {t('dnDepositMarkPaid')}
+          </Button>
+        )}
+        {!compact && r.deposit?.paid && alive && (
+          <Button size="sm" variant="ghost" onClick={() => deposit.mutate({ id: r.id, paid: false })} disabled={busy}>
+            {t('dnDepositUnmark')}
           </Button>
         )}
         {!compact && onChangeTable && ['request', 'confirmed', 'seated'].includes(r.state) && (

@@ -1,13 +1,14 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CalendarHeart } from 'lucide-react';
 import { useCallback } from 'react';
 import { toast } from 'sonner';
 
 import { Pill } from '@/components/ui/display';
 import { useConfirm } from '@/components/ui/modal';
 import { ApiError } from '@/lib/api/client';
-import { diningApi, type Reservation, type ReservationState } from '@/lib/api/dining';
+import { diningApi, type AvailabilityReason, type DayRuleInfo, type Reservation, type ReservationState } from '@/lib/api/dining';
 import { useErrorMessage } from '@/lib/hooks/use-error';
 import { DINING_LIVE_KEYS } from '@/lib/hooks/dining';
 import { useVenueId } from '@/lib/hooks/venue';
@@ -69,7 +70,69 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   VERTICAL_MISMATCH: 'dnDisabled',
   VERTICAL_DISABLED: 'dnDisabled',
   WAITLIST_STATE: 'dnErrWlState',
+  DINING_DAY_RULE_EMPTY: 'dnErrDayRuleEmpty',
+  DINING_DAY_RULE_NO_DAYS: 'dnErrDayRuleNoDays',
+  DINING_DAY_RULE_RANGE: 'dnErrDayRuleRange',
+  DINING_DEPOSIT_AMOUNT: 'dnErrDepositAmount',
+  DINING_DAY_RULES_NOT_DEPLOYED: 'dnErrDayRulesDeploy',
+  DINING_NO_DEPOSIT: 'dnErrNoDeposit',
 };
+
+/** Boş vaxt yoxdursa niyə — serverin `reason`-u cümlə ilə. */
+export const REASON_KEYS: Record<AvailabilityReason, MessageKey> = {
+  no_hours: 'dnWhyNoHours',
+  closed: 'dnWhyClosed',
+  out_of_range: 'dnWhyClosed',
+  past: 'dnWhyPast',
+  no_tables: 'dnWhyNoTables',
+  no_fit: 'dnWhyNoFit',
+  full: 'dnWhyFull',
+};
+
+/** 10 → "10", 12.5 → "12.50". */
+export function amountText(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
+/** "+10" / "−5" — menyu faizi. */
+export function signedAmount(value: number) {
+  const text = amountText(Math.abs(value));
+  return value > 0 ? `+${text}` : value < 0 ? `−${text}` : text;
+}
+
+/**
+ * Seçilmiş günün xüsusi qaydası: ad, qonaqlara qeyd, depozit (restoranda
+ * alınır), menyu qiyməti.
+ */
+export function DayRuleNote({ rule, className }: { rule: DayRuleInfo; className?: string }) {
+  const t = useT();
+  const deposit = rule.deposit;
+  return (
+    <div className={`flex gap-2.5 rounded-[10px] bg-orange/10 px-3.5 py-3 text-[13px] text-strong ${className ?? ''}`}>
+      <CalendarHeart className="mt-0.5 size-4 shrink-0 text-orange" />
+      <div className="min-w-0 space-y-0.5">
+        <p className="font-semibold">
+          {t('dnDayRuleBanner', { names: rule.names.join(', ') })}
+          {rule.notes.length > 0 ? ` · ${rule.notes.join(' · ')}` : ''}
+        </p>
+        {deposit && (
+          <p>
+            {t(deposit.mode === 'per_person' ? 'dnDepositPerPerson' : 'dnDepositPerTable', { amount: amountText(deposit.amount) })}
+            {deposit.all_tables ? '' : ` (${t('dnDepositSomeTables')})`}
+          </p>
+        )}
+        {rule.menu && (
+          <p>
+            {rule.menu.percent != null
+              ? t('dnMenuPercent', { percent: signedAmount(rule.menu.percent) })
+              : t('dnMenuSpecialPrices')}
+          </p>
+        )}
+        {deposit && <p className="text-[12px] text-subtle">{t('dnDepositAtVenue')}</p>}
+      </div>
+    </div>
+  );
+}
 
 /** Restoran xətalarının mətni; tanınmayan kod — ümumi cümlə. */
 export function useDiningError() {
@@ -125,6 +188,18 @@ export function useReservationMove() {
   );
 
   return { run, pending: mutation.isPending ? mutation.variables : undefined };
+}
+
+/** Depozit restoranda alındı / geri al. */
+export function useDepositPaid() {
+  const venueId = useVenueId();
+  const refresh = useRefreshDining();
+  const errorText = useDiningError();
+  return useMutation({
+    mutationFn: ({ id, paid }: { id: number; paid: boolean }) => diningApi.depositPaid(venueId, id, paid),
+    onSuccess: () => refresh(),
+    onError: (error) => toast.error(errorText(error)),
+  });
 }
 
 /** "2026-12-28T19:00:00" → "19:00" (divar saatı, çevirmə yoxdur). */

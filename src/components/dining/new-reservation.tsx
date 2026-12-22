@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Minus, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -17,12 +18,14 @@ import { useVenueId } from '@/lib/hooks/venue';
 import { useT } from '@/lib/i18n/provider';
 import { cn } from '@/lib/utils';
 
-import { OCCASION_LABEL, hhmm, useDiningError, useRefreshDining } from './shared';
+import { DayRuleNote, OCCASION_LABEL, REASON_KEYS, hhmm, useDiningError, useRefreshDining } from './shared';
 
 /**
- * "+ Rezerv": telefonla gələn (tarix + boş vaxt) və ya gəldi-oturdu (indi,
- * dərhal oturdulur). Host tətbiqdə satılmayan masaları da görür; masa
- * seçilməsə ən uyğunu server verir.
+ * "+ Rezerv": telefonla gələn (tarix + boş vaxt və ya əl ilə yazılan saat) və
+ * ya gəldi-oturdu (indi, dərhal oturdulur). Host tətbiqdə satılmayan masaları
+ * da görür; masa seçilməsə ən uyğunu server verir. Boş vaxt yoxdursa SƏBƏBİ
+ * yazılır (iş saatı yoxdur, masa yoxdur, dolu…), xüsusi gündə depozit və
+ * menyu qeydi görünür.
  *
  * Ad, soyad və mobil nömrə məcburidir (gəldi-oturduda da): rezerv nömrənin
  * Tofun hesabına, yoxdursa server o nömrə üçün açdığı "yarı qonaq" hesaba
@@ -87,10 +90,12 @@ export function NewReservationModal({
     enabled: open && source === 'phone' && venueId > 0 && covers > 0,
   });
 
+  // Tarix dəyişəndə seçilmiş saat qalır — yeni tarixə köçür (əvvəl saatı,
+  // sonra tarixi yazan da itirmir). Masa olub-olmadığını server deyir.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setStartsAt(null);
-  }, [date, covers, areaId]);
+    setStartsAt((prev) => (prev ? `${date}T${hhmm(prev)}:00` : null));
+  }, [date]);
 
   const units = useMemo(
     () => (setup.data?.areas ?? []).filter((a) => areaId == null || a.id === areaId).flatMap((a) => a.units),
@@ -202,13 +207,30 @@ export function NewReservationModal({
 
         {source === 'phone' && (
           <div className="space-y-3">
-            <Input type="date" label={t('date')} value={date} onChange={(e) => setDate(e.target.value)} containerClassName="sm:max-w-56" />
+            <div className="grid gap-3 sm:grid-cols-[14rem_10rem]">
+              <Input type="date" label={t('date')} value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input
+                type="time"
+                label={t('dnManualTime')}
+                value={startsAt ? hhmm(startsAt) : ''}
+                step={300}
+                onChange={(e) => setStartsAt(e.target.value ? `${date}T${e.target.value}:00` : null)}
+              />
+            </div>
+            {availability.data?.day_rule && <DayRuleNote rule={availability.data.day_rule} />}
             <div>
               <Label>{t('time')}</Label>
               {availability.isPending ? (
                 <Skeleton className="h-24" />
               ) : slots.length === 0 ? (
-                <p className="rounded-[10px] bg-tile px-3.5 py-3 text-[13px] text-muted">{t('dnNoSlots')}</p>
+                <p className="rounded-[10px] bg-tile px-3.5 py-3 text-[13px] text-muted">
+                  {t(availability.data?.reason ? REASON_KEYS[availability.data.reason] : 'dnNoSlots')}
+                  {availability.data?.reason === 'no_hours' && (
+                    <Link href="/dining/settings" className="ml-1.5 font-medium text-primary hover:underline">
+                      {t('dnOpenShifts')}
+                    </Link>
+                  )}
+                </p>
               ) : (
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
                   {slots.map((slot) => (
@@ -231,6 +253,9 @@ export function NewReservationModal({
                     </button>
                   ))}
                 </div>
+              )}
+              {slots.length > 0 && availability.data?.reason && (
+                <p className="mt-2 text-[12.5px] text-muted">{t(REASON_KEYS[availability.data.reason])}</p>
               )}
             </div>
           </div>
