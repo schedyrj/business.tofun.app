@@ -11,12 +11,22 @@ import { Avatar, ErrorState } from '@/components/ui/display';
 import { ConfirmProvider, useConfirm } from '@/components/ui/modal';
 import { onSessionEnded } from '@/lib/api/client';
 import { useLogout, useProfile, useUnreadCount } from '@/lib/hooks/session';
+import { useVertical } from '@/lib/hooks/dining';
 import { useAccess, useActiveVenue, useInviteEarn } from '@/lib/hooks/venue';
 import { useT } from '@/lib/i18n/provider';
 import { cn } from '@/lib/utils';
 
 import { DownloadApp } from './download-app';
-import { ACCOUNT_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV, isActive, type NavItem } from './nav';
+import {
+  ACCOUNT_NAV,
+  MOBILE_NAV,
+  PRIMARY_NAV,
+  RESTAURANT_MOBILE_NAV,
+  RESTAURANT_PRIMARY_NAV,
+  SECONDARY_NAV,
+  isActive,
+  type NavItem,
+} from './nav';
 import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
 import { useMessagesUnread } from '@/components/messages/conversation-list';
 
@@ -100,7 +110,8 @@ function Sidebar() {
   const logout = useLogout();
   const profile = useProfile();
   const unread = useUnreadCount();
-  const primary = useVisible(PRIMARY_NAV);
+  const { isRestaurant } = useVertical();
+  const primary = useVisible(isRestaurant ? RESTAURANT_PRIMARY_NAV : PRIMARY_NAV);
   const secondary = useVisible(SECONDARY_NAV);
 
   const askLogout = async () => {
@@ -226,7 +237,8 @@ function MobileTopBar() {
 function MobileBottomNav() {
   const t = useT();
   const pathname = usePathname();
-  const items = useVisible(MOBILE_NAV);
+  const { isRestaurant } = useVertical();
+  const items = useVisible(isRestaurant ? RESTAURANT_MOBILE_NAV : MOBILE_NAV);
   const unread = useUnreadCount();
   const moreActive =
     pathname.startsWith('/more') ||

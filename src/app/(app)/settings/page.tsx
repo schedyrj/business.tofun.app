@@ -8,12 +8,14 @@ import {
   ExternalLink,
   FileText,
   Landmark,
+  LayoutPanelTop,
   Percent,
   Receipt,
   ShieldCheck,
   ShieldX,
   Store,
   UsersRound,
+  UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -22,10 +24,22 @@ import { toast } from 'sonner';
 import { Page } from '@/components/shell/page';
 import { Card } from '@/components/ui/display';
 import { AGREEMENTS } from '@/lib/api/endpoints';
+import { useVertical } from '@/lib/hooks/dining';
 import { useAccess, useActiveVenue } from '@/lib/hooks/venue';
 import { useI18n, type MessageKey } from '@/lib/i18n/provider';
 
 type Row = { href: string; icon: LucideIcon; title: MessageKey; subtitle: MessageKey; tone: string };
+
+/** Restoranın masa qaydaları öz səhifəsindədir; gözəllik rezerv qaydaları ona aid deyil. */
+const BEAUTY_ONLY = new Set(['/settings/booking-rules', '/settings/cancellation']);
+
+const RESTAURANT_SECTION: { title: MessageKey; rows: Row[] } = {
+  title: 'dnSectionRestaurant',
+  rows: [
+    { href: '/dining/settings', icon: UtensilsCrossed, title: 'dnSettings', subtitle: 'dnSettingsSubtitle', tone: 'bg-notice-soft text-orange' },
+    { href: '/dining/editor', icon: LayoutPanelTop, title: 'dnFloorEditor', subtitle: 'dnFloorEditorSubtitle', tone: 'bg-info-soft text-on-info-soft' },
+  ],
+};
 
 const SECTIONS: { title: MessageKey; rows: Row[] }[] = [
   {
@@ -51,13 +65,17 @@ export default function SettingsPage() {
   const { t } = useI18n();
   const { venue } = useActiveVenue();
   const { can, isOwner } = useAccess();
+  const { isRestaurant } = useVertical();
+  const sections = isRestaurant ? [SECTIONS[0], RESTAURANT_SECTION, ...SECTIONS.slice(1)] : SECTIONS;
   const link = venue ? `https://tofun.app/v/${venue.id}` : '';
 
   return (
     <Page title={t('businessSettings')} subtitle={t('businessSettingsSubtitle')} width="narrow">
       <div className="space-y-6">
-        {SECTIONS.map((section) => {
-          const rows = section.rows.filter((r) => r.href !== '/payments' || can('payments.manage'));
+        {sections.map((section) => {
+          const rows = section.rows.filter(
+            (r) => (r.href !== '/payments' || can('payments.manage')) && !(isRestaurant && BEAUTY_ONLY.has(r.href)),
+          );
           return (
             <section key={section.title}>
               <h2 className="mb-2 px-1 text-[12px] font-medium tracking-wide text-subtle uppercase">{t(section.title)}</h2>

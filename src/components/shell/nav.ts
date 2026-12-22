@@ -6,11 +6,13 @@ import {
   CalendarDays,
   CreditCard,
   LayoutGrid,
+  NotebookTabs,
   Scissors,
   Settings,
   Star,
   UserRound,
   Users,
+  UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -57,6 +59,26 @@ export const MOBILE_NAV: NavItem[] = [
   { href: '/staff', label: 'navStaff', icon: Users, permission: 'staff.manage' },
   { href: '/services', label: 'navServices', icon: Scissors, permission: 'services.manage' },
 ];
+
+/**
+ * Restoran (`platform.venue_vertical = restaurant`): xidmət və gözəllik
+ * təqvimi yerinə panel, rezerv dəftəri və zal planı. Gözəllik salonu bunları
+ * görmür — `useVertical()` sətir yoxdursa gözəllik deyir.
+ */
+const DINING_PANEL: NavItem = { href: '/dining', label: 'dnNavPanel', icon: LayoutGrid, exact: true, permission: 'calendar.manage' };
+const DINING_BOOK: NavItem = { href: '/dining/book', label: 'dnNavBook', icon: NotebookTabs, permission: 'calendar.manage' };
+const DINING_FLOOR: NavItem = { href: '/dining/floor', label: 'dnNavFloor', icon: UtensilsCrossed, permission: 'calendar.manage' };
+
+export const RESTAURANT_PRIMARY_NAV: NavItem[] = [
+  DINING_PANEL,
+  DINING_BOOK,
+  DINING_FLOOR,
+  MESSAGES_NAV,
+  { href: '/staff', label: 'navStaff', icon: Users, permission: 'staff.manage' },
+];
+
+/** Telefonda alt panel — mobil tətbiqin restoran tabları ilə eyni sıra. */
+export const RESTAURANT_MOBILE_NAV: NavItem[] = [DINING_PANEL, DINING_BOOK, DINING_FLOOR];
 
 export function isActive(pathname: string, item: NavItem) {
   if (item.exact) return pathname === item.href;

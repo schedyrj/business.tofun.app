@@ -15,7 +15,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { STATUS_LABEL, serviceTitle, useStatusChange } from '@/components/appointments/shared';
 import { Page } from '@/components/shell/page';
@@ -33,6 +34,7 @@ import {
 } from '@/components/ui/display';
 import { useConfirm } from '@/components/ui/modal';
 import { bookingApi, referralApi, venueApi } from '@/lib/api/endpoints';
+import { useVertical } from '@/lib/hooks/dining';
 import { apiDate, dayMonth, money, percent, relativeTime, timeRange } from '@/lib/format';
 import { qk, useAccess, useActiveVenue, useInviteEarn, useVenueId } from '@/lib/hooks/venue';
 import { useI18n } from '@/lib/i18n/provider';
@@ -43,6 +45,19 @@ type PeriodChoice = 'default' | StatsPeriod;
 type OverviewQuery = UseQueryResult<VenueOverview>;
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const { isRestaurant } = useVertical();
+
+  // Restoranın ana səhifəsi restoran panelidir.
+  useEffect(() => {
+    if (isRestaurant) router.replace('/dining');
+  }, [isRestaurant, router]);
+
+  if (isRestaurant) return null;
+  return <BeautyDashboard />;
+}
+
+function BeautyDashboard() {
   const { t } = useI18n();
   const { venue } = useActiveVenue();
   const { seesVenueStats } = useAccess();
